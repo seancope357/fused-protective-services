@@ -9,6 +9,7 @@ import { gettingStartedFacts, listLeads } from '@/lib/domain/queries';
 import { allDone, gettingStartedSteps } from '@/lib/domain/getting-started';
 import type { Invoice } from '@/lib/db/types';
 import { nextJobsFromShifts, type ShiftWithJob, type UpcomingJob } from '@/lib/domain/upcoming';
+import { shortStaffedJobs, type CoverableShiftWithJob, type ShortStaffedJob } from '@/lib/domain/coverage';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +51,32 @@ const jobColumns: Column<UpcomingJob>[] = [
     { key: 'status', header: 'Status', cell: (j) => <Badge status={j.status} /> }
 ];
 
+const shortStaffedColumns: Column<ShortStaffedJob>[] = [
+    { key: 'starts', header: 'Next shift', cell: (j) => <span className="mono small">{fmtDateTime(j.next_start)}</span> },
+    {
+        key: 'job',
+        header: 'Job',
+        primary: true,
+        cell: (j) => (
+            <>
+                <Link href={`/portal/jobs/${j.id}`}>{j.title}</Link>
+                <div className="small muted">{j.job_number}</div>
+            </>
+        )
+    },
+    {
+        key: 'short',
+        header: 'Still needed',
+        num: true,
+        cell: (j) => (
+            <span className="status-bad">
+                {j.short_by} officer{j.short_by === 1 ? '' : 's'}
+                <span className="small muted"> · {j.short_shifts} shift{j.short_shifts === 1 ? '' : 's'}</span>
+            </span>
+        )
+    }
+];
+
 function invoiceColumns(today: string): Column<Invoice>[] {
     return [
         { key: 'invoice', header: 'Invoice', primary: true, cell: (i) => <Link href={`/portal/invoices/${i.id}`} className="mono">{i.invoice_number}</Link> },
@@ -77,18 +104,38 @@ export default async function Dashboard() {
 
     /* Leads are production-only here (SPEC-002): a preview submission is not a
        lead, and "New leads" is the number the owner acts on. */
-    const [leads, { data: shifts }, { data: unpaid }, { data: paidThisMonth }, facts] = await Promise.all([
+    const [leads, { data: shifts }, { data: unpaid }, { data: paidThisMonth }, facts, { data: coverShifts }] = await Promise.all([
         listLeads({ stage: 'new', limit: 10 }),
         /* From shifts, not jobs.starts_at: a standing detail's starts_at is its
            first shift. ends_at, not starts_at, so a shift under way now counts. */
         supabase.from('shifts').select('starts_at, jobs(id, title, job_number, status)').neq('status', 'cancelled').gte('ends_at', now.toISOString()).lte('starts_at', in7).order('starts_at').limit(200),
         supabase.from('invoices').select('*').in('status', ['sent', 'partially_paid', 'overdue']).order('due_date'),
         supabase.from('payments').select('amount_cents').eq('status', 'succeeded').gte('received_at', monthStart),
-        gettingStartedFacts()
+        gettingStartedFacts(),
+        /* SPEC-014 — coverage. One extra query, matching the upcoming-jobs
+           window, carrying what each shift needs and who is on it. The
+           assignment rows come nested so this stays a single round trip. */
+        supabase
+            .from('shifts')
+            .select('id, starts_at, ends_at, officers_required, status, jobs(id, title, job_number, status), shift_assignments(shift_id)')
+            .neq('status', 'cancelled')
+            .gte('ends_at', now.toISOString())
+            .lte('starts_at', in7)
+            .order('starts_at')
+            .limit(200)
     ]);
 
     const openInvoices = (unpaid ?? []) as Invoice[];
     const upcoming = nextJobsFromShifts((shifts ?? []) as unknown as ShiftWithJob[]).slice(0, 15);
+
+    /* SPEC-014 — flatten the nested assignment rows into the shape the pure
+       derivation expects, then let domain/coverage decide what is short. */
+    type CoverRow = CoverableShiftWithJob & { shift_assignments: { shift_id: string }[] | null };
+    const coverRows = (coverShifts ?? []) as unknown as CoverRow[];
+    const shortStaffed = shortStaffedJobs(
+        coverRows,
+        coverRows.flatMap((s) => s.shift_assignments ?? [])
+    ).slice(0, 15);
     const outstanding = openInvoices.reduce((s, i) => s + (i.total_cents - i.amount_paid_cents), 0);
     const overdueCount = openInvoices.filter((i) => daysBetween(i.due_date, today) >= 1).length;
     const revenue = (paidThisMonth ?? []).reduce((s, p) => s + p.amount_cents, 0);
@@ -141,6 +188,16 @@ export default async function Dashboard() {
                 <Stat label="Outstanding" value={formatMoney(outstanding)} hint={`${openInvoices.length} open · ${overdueCount} overdue`} />
                 <Stat label="Collected this month" value={formatMoney(revenue)} hint="Succeeded payments" gold />
             </div>
+
+            {shortStaffed.length ? (
+                <section className="card card--gold stack mb-4" aria-labelledby="h-short">
+                    <div className="card__title">
+                        <h2 id="h-short">Short-staffed in the next 7 days</h2>
+                        <Link href="/portal/officers" className="small">Officers →</Link>
+                    </div>
+                    <DataTable caption="Jobs that are not fully staffed" columns={shortStaffedColumns} rows={shortStaffed} rowKey={(j) => j.id} flush />
+                </section>
+            ) : null}
 
             <div className="grid grid--2">
                 <section className="card" aria-labelledby="h-leads">
