@@ -48,6 +48,7 @@ export default async function PortalLayout({ children }: { children: React.React
         { href: '/portal/jobs', label: 'Jobs', tab: true, icon: 'jobs' as const },
         { href: '/portal/invoices', label: 'Invoices', count: overdue ?? 0, tab: true, icon: 'invoices' as const },
         { href: '/portal/clients', label: 'Clients & sites' },
+        { href: '/portal/officers', label: 'Officers' },
         { href: '/portal/candidates', label: 'Candidates', count: newCandidates },
         { href: '/portal/reviews', label: 'Reviews' },
         { href: '/portal/activity', label: 'Activity' },

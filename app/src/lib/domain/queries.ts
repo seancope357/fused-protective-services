@@ -1,6 +1,6 @@
 import 'server-only';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import type { Candidate, Client, Invoice, Job, Lead, Payment, Proposal, Quote, Review, Shift, Site } from '@/lib/db/types';
+import type { Candidate, Client, Invoice, Job, Lead, Officer, Payment, Proposal, Quote, Review, Shift, Site } from '@/lib/db/types';
 
 /* Session-bound reads. RLS decides what comes back; these helpers only shape
    the queries. Every function returns null rather than throwing on a miss. */
@@ -107,6 +107,43 @@ export async function listClients(): Promise<Client[]> {
 export async function listSites(clientId: string): Promise<Site[]> {
     const { data } = await (await db()).from('sites').select('*').eq('client_id', clientId).order('name');
     return (data as Site[]) ?? [];
+}
+
+/* ---- SPEC-014: the officer roster ---- */
+
+/** Active first, then by name — the picker and the list want the same order. */
+export async function listOfficers(): Promise<Officer[]> {
+    const { data } = await (await db()).from('officers').select('*').order('active', { ascending: false }).order('full_name');
+    return (data as Officer[]) ?? [];
+}
+
+export async function getOfficer(id: string): Promise<Officer | null> {
+    const { data } = await (await db()).from('officers').select('*').eq('id', id).maybeSingle();
+    return (data as Officer) ?? null;
+}
+
+/** Only officers who may be assigned: the picker must not offer a deactivated one. */
+export async function listAssignableOfficers(): Promise<Officer[]> {
+    const { data } = await (await db()).from('officers').select('*').eq('active', true).order('full_name');
+    return (data as Officer[]) ?? [];
+}
+
+/** Who is on each shift of this job, with the officer's name for display. */
+export async function listAssignmentsForJob(jobId: string): Promise<{ shift_id: string; officer_id: string; full_name: string; dps_license_expires_on: string | null }[]> {
+    const { data: shifts } = await (await db()).from('shifts').select('id').eq('job_id', jobId);
+    const ids = (shifts ?? []).map((s) => s.id as string);
+    if (!ids.length) return [];
+    const { data } = await (await db())
+        .from('shift_assignments')
+        .select('shift_id, officer_id, officers(full_name, dps_license_expires_on)')
+        .in('shift_id', ids);
+    type Row = { shift_id: string; officer_id: string; officers: { full_name: string; dps_license_expires_on: string | null } | null };
+    return ((data ?? []) as unknown as Row[]).map((r) => ({
+        shift_id: r.shift_id,
+        officer_id: r.officer_id,
+        full_name: r.officers?.full_name ?? 'Unknown officer',
+        dps_license_expires_on: r.officers?.dps_license_expires_on ?? null
+    }));
 }
 
 /** Every site, for the client/site pickers; the form narrows them to the chosen client. */
