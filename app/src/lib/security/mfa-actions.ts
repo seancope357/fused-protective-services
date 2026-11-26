@@ -5,13 +5,11 @@ import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/auth';
 import { done, str } from '@/lib/actions/util';
+import { safeNextPath } from './entry';
 
 export type MfaState = { error?: string; message?: string; qr?: string; secret?: string; factorId?: string };
 
-const safeNext = (value: unknown): string => {
-    const s = typeof value === 'string' ? value : '';
-    return s.startsWith('/') && !s.startsWith('//') ? s : '/';
-};
+const safeNext = (value: unknown): string => safeNextPath(value) ?? '/portal';
 
 async function clearMfaCookie() {
     (await cookies()).delete('fps_mfa_ok');
@@ -24,11 +22,15 @@ export async function verifyMfaChallenge(_prev: MfaState, formData: FormData): P
     const supabase = await createSupabaseServerClient();
     const { data: factors } = await supabase.auth.mfa.listFactors();
     const factor = factors?.totp?.find((f) => f.status === 'verified');
-    if (!factor) return { error: 'No authenticator is enrolled on this account.' };
+    if (!factor) return { error: 'No authenticator is enrolled on this account. Sign out and sign in again to set one up.' };
     const { data: challenge, error: cErr } = await supabase.auth.mfa.challenge({ factorId: factor.id });
-    if (cErr || !challenge) return { error: 'Could not start the verification. Try again.' };
+    if (cErr || !challenge) return { error: 'We could not start the check. Wait a few seconds and enter the code again.' };
     const { error } = await supabase.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code });
-    if (error) return { error: 'That code is not valid. Codes change every 30 seconds; try the current one.' };
+    if (error) {
+        return {
+            error: 'That code did not work. Wait for the next code to appear in your app and enter it. If codes keep failing, check that your phone sets its clock automatically.'
+        };
+    }
     await clearMfaCookie();
     redirect(safeNext(formData.get('next')));
 }

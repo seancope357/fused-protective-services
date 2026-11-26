@@ -2,6 +2,8 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { homeFor as entryHomeFor } from '@/lib/security/entry';
+import { evaluateMfa, type MfaVerdict } from '@/lib/security/policy';
 
 export type Role = 'owner' | 'staff' | 'client' | 'officer';
 
@@ -40,8 +42,35 @@ export const getSession = cache(async (): Promise<Session | null> => {
     };
 });
 
-export const homeFor = (role: Role): string =>
-    role === 'owner' || role === 'staff' ? '/portal' : role === 'client' ? '/client' : '/officer';
+export const homeFor = (role: Role): string => entryHomeFor(role);
+
+/**
+ * What the entry screens (/login, /login/mfa, recovery) need to know about the
+ * visitor (SPEC-022). One read, so the pages cannot disagree:
+ *   anon        not signed in
+ *   no_profile  signed in, but no portal profile (would loop between / and /login)
+ *   unlinked    a client whose account is not linked to a client record yet
+ *   ready       signed in with a profile; `mfa` is the proxy's own verdict
+ */
+export type EntryState =
+    | { kind: 'anon' }
+    | { kind: 'no_profile'; email: string | null }
+    | { kind: 'unlinked'; session: Session }
+    | { kind: 'ready'; session: Session; mfa: MfaVerdict; hasVerifiedFactor: boolean; aal: string | null };
+
+export async function getEntryState(): Promise<EntryState> {
+    const supabase = await createSupabaseServerClient();
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) return { kind: 'anon' };
+    const session = await getSession();
+    if (!session) return { kind: 'no_profile', email: userData.user.email ?? null };
+    if (session.role === 'client' && !session.clientId) return { kind: 'unlinked', session };
+    const [{ data: factors }, { data: aal }] = await Promise.all([supabase.auth.mfa.listFactors(), supabase.auth.mfa.getAuthenticatorAssuranceLevel()]);
+    const hasVerifiedFactor = Boolean(factors?.totp?.some((f) => f.status === 'verified'));
+    const currentLevel = aal?.currentLevel ?? null;
+    const mfa = evaluateMfa({ role: session.role, hasVerifiedFactor, currentLevel, nextLevel: aal?.nextLevel ?? null });
+    return { kind: 'ready', session, mfa, hasVerifiedFactor, aal: currentLevel };
+}
 
 export async function requireStaff(): Promise<Session> {
     const session = await getSession();

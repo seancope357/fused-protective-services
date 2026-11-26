@@ -577,3 +577,56 @@
     .align-start { align-items: start; }
     .pre-wrap { white-space: pre-wrap; }
 }
+
+/* ---- Portal entry (SPEC-022) ----
+   /login, /login/mfa, /login/forgot, /login/reset. Built on .auth-shell /
+   .auth-card; replaces the card's inline styles. 44px targets, visible focus. */
+@layer components {
+    .entry-brand { display: flex; align-items: center; gap: 12px; }
+    .entry-brand__logo { border-radius: 8px; flex: none; }
+    .entry-head { display: grid; gap: 4px; }
+    .entry-head h1 { margin: 0; }
+    .entry-eyebrow { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--logo-gold-bevel); }
+
+    /* Method choice: native radios drawn as a two-segment control. */
+    .entry-method { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .entry-method__legend { padding: 0; margin-bottom: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--logo-gold-specular); }
+    .entry-method__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--color-surface-glass); }
+    .entry-method__option {
+        position: relative; display: grid; align-content: center; gap: 2px; min-height: 56px; padding: 8px 10px;
+        border-radius: var(--radius-sm); cursor: pointer; text-align: center; color: var(--text-secondary);
+        transition: background var(--duration-fast), color var(--duration-fast);
+    }
+    .entry-method__option input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .entry-method__title { font-weight: 700; font-size: 15px; color: inherit; }
+    .entry-method__who { font-size: 12.5px; color: var(--text-tertiary); }
+    .entry-method__option:hover { color: var(--text-primary); }
+    .entry-method__option:has(input:checked) { background: var(--gradient-gold-brushed); color: #050504; }
+    .entry-method__option:has(input:checked) .entry-method__who { color: #2a2418; }
+    .entry-method__option:has(input:focus-visible) { outline: 2px solid var(--logo-gold-specular); outline-offset: 2px; }
+
+    .entry-label-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .entry-link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--logo-gold-highlight); font-size: 14px; font-weight: 600; }
+    .entry-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    .entry-sent { padding: 14px; border: 1px solid var(--status-good-border); border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.06); }
+    .entry-sent__title { margin: 0; font-size: 17px; }
+    .entry-sent p { margin: 0; }
+    .entry-sent__address { overflow-wrap: anywhere; color: var(--text-pure); }
+    .entry-actions { display: grid; gap: 8px; }
+
+    .field input.entry-code { font-size: 22px; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; text-align: center; }
+    .entry-lost { color: var(--text-secondary); }
+
+    .entry-foot { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--border-subtle); color: var(--text-tertiary); }
+    .entry-foot p { margin: 0; }
+    .entry-foot a { display: inline-flex; align-items: center; min-height: var(--tap); }
+    .entry-foot__back { color: var(--logo-gold-highlight); }
+
+    @media (min-width: 600px) {
+        .entry-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .entry-method__option { transition: none; }
+    }
+}

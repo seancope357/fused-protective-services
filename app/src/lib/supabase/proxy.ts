@@ -66,7 +66,9 @@ export async function updateSession(request: NextRequest) {
     if (verdict === 'fresh') response.cookies.set(MARK_START, String(now), { ...cookieOpts, maxAge: SESSION.absoluteMs / 1000 });
     response.cookies.set(MARK_SEEN, String(now), { ...cookieOpts, maxAge: SESSION.idleMs / 1000 });
 
-    if (path === '/login') return redirect(request, '/');
+    /* /login decides for a signed-in visitor itself (SPEC-022): it knows the
+       role, keeps `next`, and can show a notice instead of looping when the
+       account has no profile or no client link. */
 
     /* ---- MFA for staff ---- */
     if ((isProtected(path) || path === '/') && !isMfaExempt(path)) {
