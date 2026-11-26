@@ -9,7 +9,7 @@
 
 import { html } from '../lib/html.mjs';
 import { divisions } from '../data/divisions.mjs';
-import { armedPreferences, armedPreferenceOrder } from '../data/intake.mjs';
+import { armedPreferences, armedPreferenceOrder, responseWindows } from '../data/intake.mjs';
 import { uiIcons } from '../data/icons.mjs';
 import { smsConsentLabel } from '../data/legal.mjs';
 import { sectionHead } from './partials.mjs';
@@ -26,7 +26,7 @@ export const quote = () => html`
 <div data-quote-intro>${sectionHead({
     tag: 'Direct Operational Booking',
     title: 'Request a Security Detail Quote',
-    desc: 'Submit your coverage parameters below. Our operations command will review your requirements and respond with a formal quote within 2 hours.'
+    desc: `Submit your coverage parameters below. Our operations command will review your requirements and respond with a formal quote within ${responseWindows.standard.label}.`
 })}</div>
 
             <div class="form-shell" data-reveal>

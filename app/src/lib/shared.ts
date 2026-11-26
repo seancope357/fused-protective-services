@@ -10,7 +10,7 @@
 import { vettingStages as rawVettingStages, positions as rawPositions } from '../../shared/src/data/careers.mjs';
 import { divisions as rawDivisions } from '../../shared/src/data/divisions.mjs';
 import { tiers as rawTiers, defaultTier as rawDefaultTier } from '../../shared/src/data/estimator.mjs';
-import { armedPreferences } from '../../shared/src/data/intake.mjs';
+import { armedPreferences, responseWindows as rawResponseWindows } from '../../shared/src/data/intake.mjs';
 import { numbering, netTerms as rawNetTerms, defaultNetTerm as rawDefaultNetTerm, tax, defaultNotes, defaultTerms, paymentCopy } from '../../shared/src/data/invoice.mjs';
 import { site as rawSite } from '../../shared/src/data/site.mjs';
 
@@ -43,6 +43,13 @@ export const invoiceNumbering = numbering as { prefix: string; pad: number };
 export const taxDefaults = tax as { label: string; defaultRatePct: number };
 export const invoiceDefaults = { notes: defaultNotes as string, terms: defaultTerms as string, paymentCopy: paymentCopy as { heading: string; instructions: string } };
 export { armedPreferences };
+
+/** The first-response promise the site makes (SPEC-019): `label` as printed, `minutes` to measure. */
+export type ResponseWindow = { minutes: number; label: string };
+export const responseWindows = rawResponseWindows as { standard: ResponseWindow; emergency: ResponseWindow };
+/** The window a lead of this priority was promised: emergencies get the shorter one. */
+export const responseWindowFor = (priority: string | null | undefined): ResponseWindow =>
+    priority === 'emergency' ? responseWindows.emergency : responseWindows.standard;
 
 export const site = rawSite as {
     url: string;

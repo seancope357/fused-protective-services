@@ -33,6 +33,7 @@ has nothing unbuilt in its `Depends on` line.
 | [017](SPEC-017-public-surface.md) | Marketing site serves only public files | E | S | — | ✅ **Done**: #15; production internal paths 404 (2026-11-26) |
 | [021](SPEC-021-officer-my-shifts.md) | Officer home: "My shifts" (read-only) | — | S | 014 | ✅ **Done** on `feat/spec-014-roster` (separate commit; site address awaits an RLS decision — open decision 1) |
 | 018 | Claims guardrail + honest emergency confirmation | — | S | 017 | **Ready**: spec not yet written ([WORKSHEET](WORKSHEET.md) W4) |
+| [019](SPEC-019-response-time.md) | Response time vs the site's promise, on Today | — | S | — | ◐ **Built** on `feat/owner-insights` (local commit, not pushed; W6) |
 
 **Run order (2026-11-26):** follow [`WORKSHEET.md`](WORKSHEET.md) one step per loop, using [`PASS-PROMPT.md`](PASS-PROMPT.md). It supersedes "lowest-numbered Ready spec" for this pass. SPEC-004 is re-cut (W3) because PR #12 conflicts with main and assumes an hourly cron, and the cron is now daily.
 

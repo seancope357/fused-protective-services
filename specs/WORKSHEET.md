@@ -42,7 +42,7 @@ merge a PR it did not open.
 | W4 | SPEC-018: claims guardrail and an honest emergency confirmation | S | build | W1 | ready |
 | W5 | SPEC-013 resume: emergency lead reaches a phone via Telegram ($0) | M | build | W3 | ready |
 | **G1** | **F1 dry run on production: lead → quote → proposal → job → invoice → paid → review** | — | **Cameron and Sean** | W3, W5 | human gate |
-| W6 | Response-time measurement (OPERATIONS-PLAN item 5) | S | build | W2 | ready |
+| W6 | Response-time measurement (OPERATIONS-PLAN item 5) | S | build | W2 | built: SPEC-019 on `feat/owner-insights` (local, not pushed) |
 | W7 | Job margin (OPERATIONS-PLAN item 4) | S | build | W2 | ready |
 | W8 | SPEC-014: finish the officer roster, assignment and coverage (rebase the local branch) | L | build | G1 | blocked |
 | W9 | SPEC-015: DPS licence expiry alerts and assignment guard | S | build | W8 | blocked |

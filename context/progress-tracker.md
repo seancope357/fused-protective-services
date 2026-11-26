@@ -25,6 +25,9 @@ policy (SPEC-021 open decision 1). Nothing pushed; hosted Supabase untouched.
   Production now returns 404 for every internal path.
 - W3: SPEC-004 merged (#17). Health checks are in, with the dead-man's switch at 26 h / 50 h for the daily cron.
 - Next up is W4 (the claims guardrail). It needs Sean's call: confirm the claims or remove the copy.
+- W6: SPEC-019 built on `feat/owner-insights` (local commit only). Today shows median/slowest first
+  response over 30 days of production leads against the promise, now stated once in
+  `src/data/intake.mjs` (`responseWindows`); generated output unchanged.
 
 **2026-10-20 — Public design and aerial protection release handoff.**
 Sean authorized committing and pushing the reviewed changes to GitHub `main` on 2026-10-20.

@@ -5,13 +5,14 @@
 // ==============================================================================
 
 import { site } from '../../src/data/site.mjs';
+import { responseWindowFor } from '../../src/data/intake.mjs';
 import { escapeHtml } from './http.mjs';
 
 const GOLD = '#c6a25c';
 const CARBON = '#090a09';
 
-/* Response promises, mirrored from the intake handler's public copy. */
-export const responseWindow = (priority) => (priority === 'emergency' ? '45 minutes' : '2 hours');
+/* Response promises, read from src/data/intake.mjs (the portal measures the same ones). */
+export const responseWindow = (priority) => responseWindowFor(priority).label;
 
 /**
  * The one branded email layout. Also used by the portal's notification

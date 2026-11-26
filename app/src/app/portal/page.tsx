@@ -10,6 +10,7 @@ import { allDone, gettingStartedSteps } from '@/lib/domain/getting-started';
 import type { Invoice } from '@/lib/db/types';
 import { nextJobsFromShifts, type ShiftWithJob, type UpcomingJob } from '@/lib/domain/upcoming';
 import { shortStaffedJobs, type CoverableShiftWithJob, type ShortStaffedJob } from '@/lib/domain/coverage';
+import { ResponseTimeCard } from '@/components/response-time-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -213,6 +214,8 @@ export default async function Dashboard() {
                         <DataTable caption="Jobs in the next 7 days" columns={jobColumns} rows={upcoming} rowKey={(j) => j.id} flush />
                     ) : <Empty>No details scheduled this week.</Empty>}
                 </section>
+
+                <ResponseTimeCard />
 
                 <section className="card span-all" aria-labelledby="h-inv">
                     <div className="card__title"><h2 id="h-inv">Unpaid invoices</h2><Link href="/portal/invoices" className="small">All invoices →</Link></div>

@@ -630,4 +630,12 @@
     @media (min-width: 1024px) {
         .officer__main { padding-bottom: 40px; }
     }
+
+/* ---- Owner insights (SPEC-019/020) ---- */
+@layer components {
+    .insight__headline { font-size: 18px; color: var(--text-pure); line-height: 1.35; overflow-wrap: anywhere; }
+    .insight__headline strong { font-variant-numeric: tabular-nums; }
+    .insight__facts { display: grid; gap: 6px; margin-top: 8px; font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+    .insight__facts li { overflow-wrap: anywhere; }
+    .insight__facts a { display: inline-flex; align-items: center; min-height: var(--tap); }
 }
