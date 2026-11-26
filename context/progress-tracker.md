@@ -4,6 +4,14 @@ Updated: 2026-11-26. This file tracks the current implementation unit; [PROGRESS
 
 ## Current Phase
 
+**2026-11-26: SPEC-022 portal entry built** on `feat/portal-entry` (local, not pushed).
+Signed-in visitors on `/login` keep `next` and skip the form. The method choice is a radio
+group with a `?as=staff` deep link that remembers the last choice. Magic-link and reset
+requests show the address, the lifetime and a Resend countdown that the server enforces.
+MFA submits at the sixth digit. Staff password recovery is email → MFA → new password.
+Before it works on the hosted project, Sean must set the Supabase Auth settings in
+RUNBOOK §6a.
+
 **2026-11-26: spec-driven pass started.** The ordered steps are in
 [`specs/WORKSHEET.md`](../specs/WORKSHEET.md), run one per loop with
 [`specs/PASS-PROMPT.md`](../specs/PASS-PROMPT.md) under `STANDING_AUTH: pr-only`.

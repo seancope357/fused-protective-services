@@ -32,6 +32,7 @@ has nothing unbuilt in its `Depends on` line.
 | 016 | Owner-editable DPS licence (documents) | — | S | — | ⏸ **Parked**: local branch `feat/spec-016-owner-editable-licence` only, never pushed; Sean decides land or delete |
 | [017](SPEC-017-public-surface.md) | Marketing site serves only public files | E | S | — | ✅ **Done**: #15; production internal paths 404 (2026-11-26) |
 | 018 | Claims guardrail + honest emergency confirmation | — | S | 017 | **Ready**: spec not yet written ([WORKSHEET](WORKSHEET.md) W4) |
+| [022](SPEC-022-portal-entry.md) | Portal entry: sign-in, links, two-factor, recovery | F1 | M | 012 | ◐ **Built** on `feat/portal-entry` (local commits; hosted Supabase settings are Sean's — RUNBOOK §6a) |
 
 **Run order (2026-11-26):** follow [`WORKSHEET.md`](WORKSHEET.md) one step per loop, using [`PASS-PROMPT.md`](PASS-PROMPT.md). It supersedes "lowest-numbered Ready spec" for this pass. SPEC-004 is re-cut (W3) because PR #12 conflicts with main and assumes an hourly cron, and the cron is now daily.
 

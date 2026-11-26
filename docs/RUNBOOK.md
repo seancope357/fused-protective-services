@@ -268,6 +268,25 @@ Command staff must enroll an authenticator app (TOTP) on first sign-in; the data
 - **Clients**: never created by hand. Portal → Clients → *Invite billing contact* creates
   the scoped user and emails a sign-in link (needs §2).
 - Any account can also sign in by emailed link from `/login` once §2 is done.
+- **Forgotten staff password** (SPEC-022): `/login` → *Password + code* → *Forgot password?*
+  (or `/login/forgot`). The email comes from **Supabase's mailer**, not Resend. The link opens
+  `/auth/confirm`, then `/login/mfa` (the authenticator code is still required), then
+  `/login/reset`. Saving signs out every other session on the account. A lost authenticator is
+  reset by a person: delete the user's factor in Supabase → Authentication → Users after
+  confirming identity; the user enrols again at next sign-in.
+
+### 6a. Supabase Auth settings the entry flow depends on (hosted; Sean)
+
+Not set by any agent. Dashboard → project `zphyvnouierjwjqjvahs` → Authentication:
+
+| Setting | Value | Breaks without it |
+| :--- | :--- | :--- |
+| URL Configuration → Redirect URLs | `https://app.fusedprotectiveservices.com/auth/confirm**` and, until the domain is live, `https://fused-portal.vercel.app/auth/confirm**` | Supabase ignores `redirectTo` and sends the reset link to the Site URL, which cannot complete a recovery |
+| SMTP Settings → custom SMTP | Resend: host `smtp.resend.com`, port `465`, user `resend`, password = a Resend API key, sender = the verified `DISPATCH_ALERT_FROM` address | the built-in sender only mails project team members, a few per hour: Cameron's reset email never arrives |
+| Email Templates → Reset Password (recommended) | link `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/login/reset` (Site URL must be the portal origin) | the default template still works, but only in the browser that asked for the link |
+| Providers → Email → Email OTP Expiration | `3600` seconds | the portal tells people links last 60 minutes (`EMAIL_LINK_LIFETIME_MINUTES`) |
+| Providers → Email → minimum interval per user | `60` seconds (default) | matches the portal's Resend countdown |
+| Notifications → Password changed (recommended) | enabled | nobody is told their password changed |
 
 ---
 
