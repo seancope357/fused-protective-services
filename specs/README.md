@@ -35,6 +35,7 @@ has nothing unbuilt in its `Depends on` line.
 | 018 | Claims guardrail + honest emergency confirmation | — | S | 017 | **Ready**: spec not yet written ([WORKSHEET](WORKSHEET.md) W4) |
 | [019](SPEC-019-response-time.md) | Response time vs the site's promise, on Today | — | S | — | ◐ **Built** on `feat/owner-insights` (local commit, not pushed; W6) |
 | [020](SPEC-020-job-margin.md) | Job margin: billed minus labour, per job | — | S | — | ◐ **Built** on `feat/owner-insights` (local commit, not pushed; W7). Pay-rate input still to add |
+| [022](SPEC-022-portal-entry.md) | Portal entry: sign-in, links, two-factor, recovery | F1 | M | 012 | ◐ **Built** on `feat/portal-entry` (local commits; hosted Supabase settings are Sean's — RUNBOOK §6a) |
 
 **Run order (2026-11-26):** follow [`WORKSHEET.md`](WORKSHEET.md) one step per loop, using [`PASS-PROMPT.md`](PASS-PROMPT.md). It supersedes "lowest-numbered Ready spec" for this pass. SPEC-004 is re-cut (W3) because PR #12 conflicts with main and assumes an hourly cron, and the cron is now daily.
 
