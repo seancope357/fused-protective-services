@@ -9,7 +9,10 @@ assign/unassign on `/portal/jobs/[id]` with the duplicate and overlap rules in o
 `assigned / required` per shift, Staffing column on `/portal/jobs`, Short-staffed card on Today,
 audited (migration `20261007010000`, applied to the LOCAL stack only — hosted must get it before
 or with the deploy). Seed has 7 officers and a covered/short mix. SPEC-021 (officer "My shifts")
-follows on the same branch as a separate commit.
+is the next commit on the same branch: `/officer` now shows the next shift, 14 days ahead and recent
+history through the officer's own RLS session, read-only. Open: officers cannot read `sites`, so
+the address shows a plain "ask dispatch" line until Sean/Cameron decide on a `sites_officer_read`
+policy (SPEC-021 open decision 1). Nothing pushed; hosted Supabase untouched.
 
 **2026-11-26: spec-driven pass started.** The ordered steps are in
 [`specs/WORKSHEET.md`](../specs/WORKSHEET.md), run one per loop with

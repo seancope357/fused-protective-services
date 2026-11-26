@@ -96,6 +96,8 @@ compliance and insurance exposure, not a nicety.
 
 ### 3 · Clock-in / clock-out — size M · depends on 1
 
+> **2026-11-26:** the read-only officer view it builds on is SPEC-021 (`/officer` "My shifts"). Clock-in itself is still unbuilt.
+
 The columns exist, including lat/lng. Turns "assigned" into "actually showed up", and is
 the raw material for timesheets and for invoicing from worked hours rather than scheduled
 hours. Officer-facing; `/officer` is currently an honest 23-line stub that says so.

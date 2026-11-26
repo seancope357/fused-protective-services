@@ -596,4 +596,38 @@
         color: var(--text-primary); font-size: 16px;
     }
     .staffing__assign select:focus { border-color: var(--logo-gold-bevel); box-shadow: 0 0 0 3px rgba(186, 152, 87, 0.22); outline: none; }
+
+    /* /officer (SPEC-021): one screen, no Shell. The top bar shows at every
+       width (the Shell hides .topbar from 1024px; this is a later layer, so it
+       wins), and the pinned dispatch action sits on the bottom edge because
+       there is no tab bar under it. */
+    .officer { min-height: 100vh; min-height: 100dvh; }
+    .officer__top { display: flex; }
+    .officer__signout { margin-left: auto; }
+    .officer__main {
+        width: 100%; max-width: 720px; margin: 0 auto; min-width: 0;
+        padding: 16px var(--gutter) calc(var(--actionbar-h) + var(--safe-bottom) + 24px);
+    }
+    .officer .page-head__primary { bottom: var(--safe-bottom); padding-bottom: calc(10px + var(--safe-bottom)); }
+    .officer-next { display: grid; gap: 10px; }
+    .officer-next__eyebrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+    .officer-next__eyebrow h2 { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--logo-gold-specular); }
+    .officer-next__title { font-size: 21px; font-weight: 800; line-height: 1.25; color: var(--text-pure); overflow-wrap: anywhere; }
+    .officer-next__when { display: grid; gap: 2px; font-size: 17px; font-weight: 700; color: var(--text-primary); }
+    /* Phone and maps links are what a guard taps on post: 44px, even inline. */
+    .officer-next .kv dd > a, .officer__main p a[href^="tel:"] { display: inline-flex; align-items: center; min-height: var(--tap); }
+    .officer-list { list-style: none; padding: 0; margin: 0; display: grid; }
+    .officer-list__item { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--border-subtle); min-width: 0; }
+    .officer-list__item:first-child { border-top: 0; }
+    .officer-list__item[data-state="cancelled"] .officer-list__what > span:first-child,
+    .officer-list__item[data-state="declined"] .officer-list__what > span:first-child { text-decoration: line-through; color: var(--text-tertiary); }
+    .officer-list__when { display: flex; flex-wrap: wrap; gap: 4px 12px; font-weight: 700; }
+    .officer-list__what { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; overflow-wrap: anywhere; min-width: 0; }
+    @media (min-width: 600px) {
+        .officer-list__item { grid-template-columns: 220px minmax(0, 1fr); align-items: baseline; gap: 12px; }
+        .officer-list__when { display: grid; gap: 2px; }
+    }
+    @media (min-width: 1024px) {
+        .officer__main { padding-bottom: 40px; }
+    }
 }
