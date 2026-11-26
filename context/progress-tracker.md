@@ -28,6 +28,10 @@ policy (SPEC-021 open decision 1). Nothing pushed; hosted Supabase untouched.
 - W6: SPEC-019 built on `feat/owner-insights` (local commit only). Today shows median/slowest first
   response over 30 days of production leads against the promise, now stated once in
   `src/data/intake.mjs` (`responseWindows`); generated output unchanged.
+- W7: SPEC-020 built on the same branch. `/portal/jobs/[id]` has a Margin block and `/portal/jobs` a
+  desktop Margin column. Billed is per shift: the issued invoice line where one exists, otherwise
+  `linesFromShifts`. A missing pay rate shows "Pay rate not set", never $0. Open: no portal form
+  writes `pay_rate_cents` yet (SPEC-020 open decision 3).
 
 **2026-10-20 — Public design and aerial protection release handoff.**
 Sean authorized committing and pushing the reviewed changes to GitHub `main` on 2026-10-20.

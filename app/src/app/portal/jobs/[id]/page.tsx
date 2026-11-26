@@ -15,6 +15,7 @@ import { timelineFor } from '@/lib/domain/timeline';
 import { Timeline } from '@/components/timeline';
 import { ShiftStaffing, CoverageBadge } from '@/components/shift-staffing';
 import { coverageForShifts } from '@/lib/domain/coverage';
+import { JobMargin } from '@/components/job-margin';
 
 export const dynamic = 'force-dynamic';
 
@@ -187,6 +188,8 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                         <form action={generateInvoiceFromJob}><input type="hidden" name="job_id" value={id} /><input type="hidden" name="kind" value={finalKind} /><button className="btn btn--ghost" type="submit">{hasDeposit ? 'Generate balance invoice' : 'Generate invoice from shifts'}</button></form>
                     </div>
                 </section>
+
+                <JobMargin jobId={id} />
 
                 {open ? (
                     <section className="card">

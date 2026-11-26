@@ -7,6 +7,7 @@ import { fmtDateTime } from '@/lib/format';
 import { divisionByQuoteValue } from '@/lib/shared';
 import type { Job } from '@/lib/db/types';
 import { coverageByJob, type JobCoverage, type CoverableShift } from '@/lib/domain/coverage';
+import { marginColumn } from '@/components/job-margin';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,6 +77,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         const byJob = coverageByJob(rows, rows.flatMap((r) => r.shift_assignments ?? []), nowIso);
         for (const j of jobs) j.coverage = byJob.get(j.id) ?? null;
     }
+
+    const margin = await marginColumn(jobs);
     return (
         <>
             <PageHead
@@ -95,7 +98,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                 ]}
             />
             {jobs.length ? (
-                <DataTable caption={past ? 'Past jobs' : 'Upcoming jobs'} columns={past ? columns.filter((c) => c.key !== 'coverage') : columns} rows={jobs} rowKey={(j) => j.id} />
+                <DataTable caption={past ? 'Past jobs' : 'Upcoming jobs'} columns={[...(past ? columns.filter((c) => c.key !== 'coverage') : columns), margin]} rows={jobs} rowKey={(j) => j.id} />
             ) : <Empty>No {past ? 'past' : 'upcoming'} jobs.</Empty>}
         </>
     );

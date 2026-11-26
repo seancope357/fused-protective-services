@@ -42,6 +42,9 @@ export function depositLine(jobTitle: string, fullTotalCents: number, depositPct
     return { description: `Deposit (${depositPct}%) — ${jobTitle}`, officers: 1, hours: 1, rate_cents: amount, amount_cents: amount };
 }
 
+/** The balance invoice's deposit credit line. Margin (SPEC-020) recognises it by this. */
+export const DEPOSIT_CREDIT_DESCRIPTION = 'Less deposit invoiced';
+
 /**
  * Balance invoice: full lines, less the deposit already invoiced, as a credit
  * line. The deposit was invoiced untaxed against the taxed total, so the
@@ -51,7 +54,7 @@ export function depositLine(jobTitle: string, fullTotalCents: number, depositPct
 export function balanceLines(full: LineItem[], depositCentsPaid: number, taxRatePct = 0): LineItem[] {
     if (depositCentsPaid <= 0) return full;
     const credit = Math.round(depositCentsPaid / (1 + Math.max(0, taxRatePct) / 100));
-    return [...full, { description: 'Less deposit invoiced', officers: 1, hours: 1, rate_cents: -credit, amount_cents: -credit }];
+    return [...full, { description: DEPOSIT_CREDIT_DESCRIPTION, officers: 1, hours: 1, rate_cents: -credit, amount_cents: -credit }];
 }
 
 /* ---------- Legacy import (invoice.html localStorage export) ---------- */
