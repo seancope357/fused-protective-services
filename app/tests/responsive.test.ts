@@ -107,6 +107,7 @@ const VIEWPORTS: Viewport[] = [
 type Ids = {
     lead: string; quote: string; job: string; invoice: string; client: string; candidate: string;
     clientProposal: string; clientJob: string; clientInvoice: string; payToken: string; reviewToken: string;
+    officer: string;
 };
 
 type Auth = 'none' | 'owner-partial' | 'owner' | 'staff-first' | 'client' | 'officer';
@@ -142,6 +143,9 @@ const SCREENS: Screen[] = [
     S('portal-clients', '/portal/clients', 'owner'),
     S('portal-client-new', '/portal/clients/new', 'owner'),
     S('portal-client-detail', '/portal/clients/[id]', 'owner', (i) => `/portal/clients/${i.client}`),
+    S('portal-officers', '/portal/officers', 'owner'),
+    S('portal-officer-new', '/portal/officers/new', 'owner'),
+    S('portal-officer-detail', '/portal/officers/[id]', 'owner', (i) => `/portal/officers/${i.officer}`),
     S('portal-candidates', '/portal/candidates', 'owner'),
     S('portal-candidate-detail', '/portal/candidates/[id]', 'owner', (i) => `/portal/candidates/${i.candidate}`),
     S('portal-reviews', '/portal/reviews', 'owner'),

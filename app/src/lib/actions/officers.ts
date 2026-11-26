@@ -16,8 +16,9 @@ import { z } from 'zod';
 import { redirect } from 'next/navigation';
 import { requireStaff } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { conflictingShift } from '@/lib/domain/coverage';
-import { fmtDateTime } from '@/lib/format';
+import { conflictingShift, assignFailureMessage } from '@/lib/domain/coverage';
+import { report } from '@/lib/observability';
+import { fmtDateTime, fmtDateOnly, todayYmd, TZ } from '@/lib/format';
 import { done, str, optStr, bool } from './util';
 
 /* The database constrains dps_license_level to level-2 | level-3 | level-4.
@@ -51,13 +52,25 @@ function readOfficer(fd: FormData) {
 
 const BAD_FORM = 'Check the form: a name is required, and the email and licence expiry must be valid.';
 
+/* A failed write is reported to ops with its real cause (SPEC-003) and shown
+   to the operator as a sentence: a Postgres message is not something Cameron
+   can act on from a phone. Only the code and table go to the report, never the
+   officer's details. */
+async function failed(source: string, error: { code?: string; message?: string } | null): Promise<void> {
+    await report(new Error(error?.message ?? 'no row returned'), { severity: 'warn', source: `action/${source}`, context: { code: error?.code ?? null } });
+}
+const SAVE_FAILED = 'Could not save the officer. Nothing was changed. Reload the page and try again.';
+
 export async function createOfficer(formData: FormData): Promise<void> {
     await requireStaff();
     const parsed = readOfficer(formData);
     if (!parsed.success) done('/portal/officers/new', BAD_FORM, 'bad');
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.from('officers').insert(parsed.data).select('id').single();
-    if (error || !data) done('/portal/officers/new', `Could not save: ${error?.message}`, 'bad');
+    if (error || !data) {
+        await failed('createOfficer', error);
+        done('/portal/officers/new', SAVE_FAILED, 'bad');
+    }
     redirect(`/portal/officers/${data.id}?msg=${encodeURIComponent('Officer added.')}&tone=good`);
 }
 
@@ -68,7 +81,10 @@ export async function updateOfficer(formData: FormData): Promise<void> {
     if (!parsed.success) done(`/portal/officers/${id}`, BAD_FORM, 'bad');
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.from('officers').update(parsed.data).eq('id', id);
-    if (error) done(`/portal/officers/${id}`, `Could not save: ${error.message}`, 'bad');
+    if (error) {
+        await failed('updateOfficer', error);
+        done(`/portal/officers/${id}`, SAVE_FAILED, 'bad');
+    }
     done(`/portal/officers/${id}`, 'Saved.', 'good');
 }
 
@@ -84,7 +100,10 @@ export async function setOfficerActive(formData: FormData): Promise<void> {
     const active = bool(formData, 'active');
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.from('officers').update({ active }).eq('id', id);
-    if (error) done(`/portal/officers/${id}`, `Could not save: ${error.message}`, 'bad');
+    if (error) {
+        await failed('setOfficerActive', error);
+        done(`/portal/officers/${id}`, SAVE_FAILED, 'bad');
+    }
     done(
         `/portal/officers/${id}`,
         active ? 'Officer reactivated.' : 'Officer deactivated. Existing assignments are unchanged.',
@@ -133,15 +152,19 @@ export async function assignOfficer(formData: FormData): Promise<void> {
     if (error) {
         /* UNIQUE (shift_id, officer_id) already exists in the schema. Surface it
            as the operator's sentence, never as a Postgres message. */
-        const duplicate = error.code === '23505' || /duplicate key/i.test(error.message);
-        done(back, duplicate ? `${officer.full_name} is already assigned to this shift.` : `Could not assign: ${error.message}`, 'bad');
+        if (error.code !== '23505') await failed('assignOfficer', error);
+        done(back, assignFailureMessage(error, officer.full_name), 'bad');
     }
 
     /* Licence expiry: SPEC-014 warns, SPEC-015 decides whether to block. The
        assignment stands, and the warning says exactly why it matters. */
     const expires = officer.dps_license_expires_on as string | null;
-    if (expires && expires < shift.ends_at.slice(0, 10)) {
-        done(back, `Assigned — but ${officer.full_name}'s DPS licence expires ${expires}, before this shift ends. Check it before they go on post.`, 'warn');
+    /* Compare calendar dates in the business's timezone: a shift ending at
+       1 AM Chicago time ends on that Chicago date, not the UTC one. */
+    const endsOn = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(shift.ends_at));
+    if (expires && expires < endsOn) {
+        const verb = expires < todayYmd() ? 'expired' : 'expires';
+        done(back, `Assigned — but ${officer.full_name}'s DPS licence ${verb} ${fmtDateOnly(expires)}, before this shift ends. Check it before they go on post.`, 'warn');
     }
     done(back, `${officer.full_name} assigned.`, 'good');
 }
@@ -154,6 +177,9 @@ export async function unassignOfficer(formData: FormData): Promise<void> {
     const back = jobId ? `/portal/jobs/${jobId}` : '/portal/jobs';
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.from('shift_assignments').delete().eq('shift_id', shiftId).eq('officer_id', officerId);
-    if (error) done(back, `Could not remove: ${error.message}`, 'bad');
+    if (error) {
+        await failed('unassignOfficer', error);
+        done(back, 'Could not remove the officer from the shift. Nothing was changed. Reload the page and try again.', 'bad');
+    }
     done(back, 'Officer removed from the shift.', 'good');
 }

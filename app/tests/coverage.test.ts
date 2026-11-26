@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     coverageForShifts, shortStaffedJobs, shiftsOverlap, conflictingShift,
+    coverageByJob, assignFailureMessage, coverageLabel,
     type CoverableShift, type CoverableShiftWithJob
 } from '@/lib/domain/coverage';
 
@@ -95,6 +96,19 @@ describe('short-staffed jobs for Today', () => {
         expect(out[0].short_by).toBe(4);
     });
 
+    /* The card's time column is where Cameron looks first, so it must point at
+       the first shift that is actually short, not an earlier covered one. */
+    it('dates the job by its first SHORT shift, not an earlier covered one', () => {
+        const out = shortStaffedJobs(
+            [
+                withJob({ id: 's1', starts_at: '2026-10-10T22:00:00Z' }),
+                withJob({ id: 's2', starts_at: '2026-10-11T22:00:00Z' })
+            ],
+            [{ shift_id: 's1' }, { shift_id: 's1' }]
+        );
+        expect(out[0].next_start).toBe('2026-10-11T22:00:00Z');
+    });
+
     it('says nothing when every shift is covered', () => {
         expect(shortStaffedJobs([withJob()], [{ shift_id: 's1' }, { shift_id: 's1' }])).toEqual([]);
     });
@@ -140,5 +154,71 @@ describe('the overlap rule (Acceptance 6)', () => {
 
         const clash = [{ shift_id: 's-other', starts_at: '2026-10-11T01:00:00Z', ends_at: '2026-10-11T05:00:00Z' }];
         expect(conflictingShift(target, clash)?.shift_id).toBe('s-other');
+    });
+});
+
+describe('coverage per job, for the jobs list', () => {
+    const NOW = '2026-10-10T12:00:00Z';
+    const js = (over: Partial<CoverableShift & { job_id: string }> = {}) => ({ ...shift(), job_id: 'j1', ...over });
+
+    it('sums required and assigned across a job\'s upcoming live shifts', () => {
+        const map = coverageByJob(
+            [js({ id: 's1' }), js({ id: 's2', officers_required: 3 }), js({ id: 's3', job_id: 'j2', officers_required: 1 })],
+            [{ shift_id: 's1' }, { shift_id: 's1' }, { shift_id: 's2' }, { shift_id: 's3' }],
+            NOW
+        );
+        expect(map.get('j1')).toEqual({ shifts: 2, required: 5, assigned: 3, short_by: 2, short_shifts: 1 });
+        expect(map.get('j2')).toEqual({ shifts: 1, required: 1, assigned: 1, short_by: 0, short_shifts: 0 });
+    });
+
+    /* A standing detail's past nights were worked (or not) already; an empty
+       assignment list on a shift that has ended is history, not a gap to fill. */
+    it('ignores shifts that have already ended, and cancelled ones', () => {
+        const map = coverageByJob(
+            [
+                js({ id: 'past', starts_at: '2026-10-01T22:00:00Z', ends_at: '2026-10-02T04:00:00Z' }),
+                js({ id: 'gone', status: 'cancelled' }),
+                js({ id: 'now', starts_at: '2026-10-10T10:00:00Z', ends_at: '2026-10-10T14:00:00Z', officers_required: 1 })
+            ],
+            [{ shift_id: 'now' }],
+            NOW
+        );
+        expect(map.get('j1')).toEqual({ shifts: 1, required: 1, assigned: 1, short_by: 0, short_shifts: 0 });
+    });
+
+    it('has no entry for a job with nothing upcoming', () => {
+        expect(coverageByJob([js({ status: 'cancelled' })], [], NOW).has('j1')).toBe(false);
+    });
+
+    it('does not let an over-assigned shift hide a short one', () => {
+        const map = coverageByJob(
+            [js({ id: 'a', officers_required: 1 }), js({ id: 'b', officers_required: 2 })],
+            [{ shift_id: 'a' }, { shift_id: 'a' }, { shift_id: 'a' }],
+            NOW
+        );
+        expect(map.get('j1')).toMatchObject({ assigned: 3, required: 3, short_by: 2, short_shifts: 1 });
+    });
+});
+
+describe('coverage wording', () => {
+    it('reads as assigned / required with the gap spelled out, never colour alone', () => {
+        expect(coverageLabel({ assigned: 1, officers_required: 3 })).toEqual({ text: '1 / 3', short: true, detail: 'Short 2' });
+        expect(coverageLabel({ assigned: 2, officers_required: 2 })).toEqual({ text: '2 / 2', short: false, detail: 'Covered' });
+        expect(coverageLabel({ assigned: 3, officers_required: 2 })).toEqual({ text: '3 / 2', short: false, detail: 'Covered' });
+    });
+});
+
+describe('assignment failures in operator wording (Acceptance 6)', () => {
+    it('turns the unique-violation into a sentence about the officer', () => {
+        expect(assignFailureMessage({ code: '23505', message: 'duplicate key value violates unique constraint "shift_assignments_shift_id_officer_id_key"' }, 'Marcus Reyes'))
+            .toBe('Marcus Reyes is already assigned to this shift.');
+        expect(assignFailureMessage({ message: 'duplicate key value violates unique constraint' }, 'Marcus Reyes'))
+            .toBe('Marcus Reyes is already assigned to this shift.');
+    });
+
+    it('never leaks a database message for anything else', () => {
+        const msg = assignFailureMessage({ code: '42501', message: 'new row violates row-level security policy for table "shift_assignments"' }, 'Marcus Reyes');
+        expect(msg).not.toMatch(/row-level|policy|violates|shift_assignments/);
+        expect(msg).toBe('Could not assign Marcus Reyes. Nothing was changed. Reload the page and try again.');
     });
 });

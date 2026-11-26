@@ -4,6 +4,13 @@ Updated: 2026-11-26. This file tracks the current implementation unit; [PROGRESS
 
 ## Current Phase
 
+**2026-11-26: SPEC-014 finished on `feat/spec-014-roster`** (local commits, not pushed). Roster,
+assign/unassign on `/portal/jobs/[id]` with the duplicate and overlap rules in operator wording,
+`assigned / required` per shift, Staffing column on `/portal/jobs`, Short-staffed card on Today,
+audited (migration `20261007010000`, applied to the LOCAL stack only — hosted must get it before
+or with the deploy). Seed has 7 officers and a covered/short mix. SPEC-021 (officer "My shifts")
+follows on the same branch as a separate commit.
+
 **2026-11-26: spec-driven pass started.** The ordered steps are in
 [`specs/WORKSHEET.md`](../specs/WORKSHEET.md), run one per loop with
 [`specs/PASS-PROMPT.md`](../specs/PASS-PROMPT.md) under `STANDING_AUTH: pr-only`.

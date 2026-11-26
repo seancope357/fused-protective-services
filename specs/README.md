@@ -27,7 +27,7 @@ has nothing unbuilt in its `Depends on` line.
 | [011](SPEC-011-incident-and-restore.md) | Incident, rollback and restore drill | D4, D8 | S | — | ◐ **Docs done**, drill unrun (Sean) |
 | [012](SPEC-012-portal-mobile-first.md) | Portal mobile-first, ready for Cameron | F1 | L | — | ✅ **Done** on `feat/portal-mobile-first` (Cameron's first sign-in proves criterion 8) |
 | [013](SPEC-013-telegram-owner-alerts.md) | Free owner alerts over Telegram | B3 | M | — | ⏸ **Parked 2026-10-07** — WIP on `feat/telegram-owner-alerts`, does not typecheck |
-| [014](SPEC-014-officers-roster-and-coverage.md) | Officers roster, assignment, coverage | — | L | — | **Ready** (post-launch ops) |
+| [014](SPEC-014-officers-roster-and-coverage.md) | Officers roster, assignment, coverage | — | L | — | ✅ **Done** on `feat/spec-014-roster` (local, unmerged; migration `20261007010000` local only) |
 | [015](SPEC-015-license-expiry.md) | DPS licence expiry alerts + guard | — | S | 014 | **Ready** (post-launch ops) |
 | 016 | Owner-editable DPS licence (documents) | — | S | — | ⏸ **Parked**: local branch `feat/spec-016-owner-editable-licence` only, never pushed; Sean decides land or delete |
 | [017](SPEC-017-public-surface.md) | Marketing site serves only public files | E | S | — | ✅ **Done**: #15; production internal paths 404 (2026-11-26) |

@@ -36,7 +36,7 @@ const leadColumns: Column<Lead>[] = [
 ];
 
 const jobColumns: Column<UpcomingJob>[] = [
-    { key: 'starts', header: 'Next shift', cell: (j) => <span className="mono small">{fmtDateTime(j.next_start)}</span> },
+    { key: 'starts', header: 'First short shift', cell: (j) => <span className="mono small">{fmtDateTime(j.next_start)}</span> },
     {
         key: 'job',
         header: 'Job',
@@ -52,7 +52,7 @@ const jobColumns: Column<UpcomingJob>[] = [
 ];
 
 const shortStaffedColumns: Column<ShortStaffedJob>[] = [
-    { key: 'starts', header: 'Next shift', cell: (j) => <span className="mono small">{fmtDateTime(j.next_start)}</span> },
+    { key: 'starts', header: 'First short shift', cell: (j) => <span className="mono small">{fmtDateTime(j.next_start)}</span> },
     {
         key: 'job',
         header: 'Job',

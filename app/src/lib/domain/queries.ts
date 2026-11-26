@@ -128,20 +128,23 @@ export async function listAssignableOfficers(): Promise<Officer[]> {
     return (data as Officer[]) ?? [];
 }
 
-/** Who is on each shift of this job, with the officer's name for display. */
-export async function listAssignmentsForJob(jobId: string): Promise<{ shift_id: string; officer_id: string; full_name: string; dps_license_expires_on: string | null }[]> {
-    const { data: shifts } = await (await db()).from('shifts').select('id').eq('job_id', jobId);
-    const ids = (shifts ?? []).map((s) => s.id as string);
-    if (!ids.length) return [];
+export type JobAssignment = { shift_id: string; officer_id: string; full_name: string; active: boolean; dps_license_expires_on: string | null };
+
+/** Who is on each shift of this job, with the officer's name for display. A
+    deactivated officer's assignments come back too, flagged — history stands
+    (SPEC-014 Acceptance 2). One round trip: the shifts filter rides on the join. */
+export async function listAssignmentsForJob(jobId: string): Promise<JobAssignment[]> {
     const { data } = await (await db())
         .from('shift_assignments')
-        .select('shift_id, officer_id, officers(full_name, dps_license_expires_on)')
-        .in('shift_id', ids);
-    type Row = { shift_id: string; officer_id: string; officers: { full_name: string; dps_license_expires_on: string | null } | null };
+        .select('shift_id, officer_id, officers(full_name, active, dps_license_expires_on), shifts!inner(job_id)')
+        .eq('shifts.job_id', jobId)
+        .order('created_at');
+    type Row = { shift_id: string; officer_id: string; officers: { full_name: string; active: boolean; dps_license_expires_on: string | null } | null };
     return ((data ?? []) as unknown as Row[]).map((r) => ({
         shift_id: r.shift_id,
         officer_id: r.officer_id,
         full_name: r.officers?.full_name ?? 'Unknown officer',
+        active: r.officers?.active ?? false,
         dps_license_expires_on: r.officers?.dps_license_expires_on ?? null
     }));
 }

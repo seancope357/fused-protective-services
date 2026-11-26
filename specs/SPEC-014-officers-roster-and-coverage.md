@@ -84,6 +84,19 @@ Follow the shapes the portal already uses; this spec should look like it was alw
 > (`officers_staff_all` / `officers_self_read`, `assignments_staff_all` /
 > `assignments_officer_read` / `assignments_officer_clock`) and needs no change.
 
+> **Amended during implementation (2026-11-26, finishing pass).**
+> - The audit migration now also re-declares `audit_row_change()` (as
+>   `20260914120000_candidates_ats.sql` did) so the trail reads as operator text:
+>   `officers` → entity `officer` labelled by `full_name`; `shift_assignments` →
+>   `shift_assignment`, parented to the shift's **job** (it lands on the job timeline) and
+>   summarised "Assigned / Removed <officer> … a shift". Without this the Activity feed read
+>   "Created officers officers" and assignments were unlinked.
+> - Acceptance 7: `jobs` and `shifts` carry no `source_env` (only the intake tables do,
+>   SPEC-002 — see `gettingStartedFacts` in `queries.ts`), so every shift is a production
+>   row and coverage needs no extra filter. Recorded here rather than invented as a filter.
+> - The jobs-list indicator counts only shifts that have **not ended**: a standing detail's
+>   past nights are history, not a gap Cameron can still fill.
+
 ## Acceptance
 
 1. An officer can be created, edited and deactivated from `/portal/officers`; every change

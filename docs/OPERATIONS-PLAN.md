@@ -71,6 +71,11 @@ anything new. Expect to find three small things; that is the point.
 
 ### 1 · Officers roster, shift assignment, and coverage — **SPEC-014** · size L
 
+> **Built 2026-11-26** on `feat/spec-014-roster` (local, not merged): roster, assign/unassign
+> with the duplicate and overlap rules, `assigned / required` per shift, Staffing column on
+> `/portal/jobs`, Short-staffed card on Today, audited. The read-only officer view of the
+> same assignments is SPEC-021.
+
 The operational core, and the gap that makes the portal unusable for its actual purpose.
 Create and edit officers; assign them to shifts; see `assigned / required` per shift and
 per job; surface short-staffed jobs on Today where Cameron already looks. A

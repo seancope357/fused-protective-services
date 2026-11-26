@@ -577,3 +577,23 @@
     .align-start { align-items: start; }
     .pre-wrap { white-space: pre-wrap; }
 }
+
+/* ---- Roster & officer (SPEC-014/021) ---- */
+@layer components {
+    /* Staffing on /portal/jobs/[id]: one block per shift — time, assigned /
+       required, the officers on it, and the assign picker. Phone-first; the
+       picker and its button share a row at every width. */
+    .staffing { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .staffing__shift { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); min-width: 0; }
+    .staffing__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+    .staffing__officers { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+    .staffing__officers li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-height: var(--tap); }
+    .staffing__officers a { display: inline-flex; align-items: center; min-height: var(--tap); overflow-wrap: anywhere; }
+    .staffing__assign { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .staffing__assign select {
+        width: 100%; min-width: 0; min-height: var(--tap); padding: 10px 13px;
+        background: var(--field-bg); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+        color: var(--text-primary); font-size: 16px;
+    }
+    .staffing__assign select:focus { border-color: var(--logo-gold-bevel); box-shadow: 0 0 0 3px rgba(186, 152, 87, 0.22); outline: none; }
+}

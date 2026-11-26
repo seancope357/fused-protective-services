@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getJob, getClient, getSite, listShifts, listInvoicesForJob, listClients, listAllSites, getReviewByJob } from '@/lib/domain/queries';
+import { getJob, getClient, getSite, listShifts, listInvoicesForJob, listClients, listAllSites, getReviewByJob, listAssignmentsForJob, listAssignableOfficers } from '@/lib/domain/queries';
 import { PageHead, Badge, Money, Field, Empty, Disclosure } from '@/components/ui';
 import { DataTable, type Column } from '@/components/data-table';
 import { StatusFromSearch, type SearchStatus } from '@/components/status-from-search';
@@ -13,6 +13,8 @@ import { isoToLocal } from '@/lib/actions/util';
 import { lineCents } from '@/lib/money';
 import { timelineFor } from '@/lib/domain/timeline';
 import { Timeline } from '@/components/timeline';
+import { ShiftStaffing, CoverageBadge } from '@/components/shift-staffing';
+import { coverageForShifts } from '@/lib/domain/coverage';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,9 +27,13 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     const { id } = await params;
     const job = await getJob(id);
     if (!job) notFound();
-    const [client, site, shifts, invoices, clients, sites, review] = await Promise.all([
-        getClient(job.client_id), getSite(job.site_id), listShifts(id), listInvoicesForJob(id), listClients(), listAllSites(), getReviewByJob(id)
+    const [client, site, shifts, invoices, clients, sites, review, assignments, assignable] = await Promise.all([
+        getClient(job.client_id), getSite(job.site_id), listShifts(id), listInvoicesForJob(id), listClients(), listAllSites(), getReviewByJob(id),
+        listAssignmentsForJob(id), listAssignableOfficers()
     ]);
+    /* SPEC-014 — coverage per shift, derived on every render (never stored). */
+    const coverage = new Map(coverageForShifts(shifts, assignments).map((c) => [c.shift_id, c]));
+    const shortNext = (s: { id: string }) => (coverage.get(s.id)?.short_by ?? 0) > 0;
     const billable = shifts.filter((s) => s.status !== 'cancelled');
     /* A standing detail can carry dozens of shifts; on a phone that is a scroll of
        cards. Lead with the next few that have not ended; the rest sit collapsed. */
@@ -53,7 +59,14 @@ export default async function JobPage({ params, searchParams }: { params: Promis
         // Shifts have no page of their own: the start is the card title, not a link.
         { key: 'start', header: 'Start', primary: true, cell: (s) => <span className="mono">{fmtDateTime(s.starts_at)}</span> },
         { key: 'end', header: 'End', cell: (s) => <span className="mono small">{fmtTime(s.ends_at)}</span> },
-        { key: 'officers', header: 'Officers', num: true, cell: (s) => s.officers_required },
+        {
+            key: 'staffed',
+            header: 'Staffed',
+            cell: (s) => {
+                const c = coverage.get(s.id);
+                return c ? <CoverageBadge assigned={c.assigned} required={c.officers_required} /> : <span className="small muted">—</span>;
+            }
+        },
         { key: 'level', header: 'Level', cell: (s) => <span className="small">{armedLevels.find((l) => l.id === s.armed_level)?.label ?? s.armed_level}</span> },
         { key: 'rate', header: 'Rate', num: true, hide: 'phone', cell: (s) => <Money cents={s.bill_rate_cents} /> },
         { key: 'status', header: 'Status', cell: (s) => <Badge status={s.status} /> },
@@ -126,6 +139,21 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                         </Disclosure>
                     ) : null}
                 </section>
+
+                {shifts.length ? (
+                    <section className="card" aria-labelledby="h-staffing">
+                        <div className="card__title">
+                            <h2 id="h-staffing">Staffing</h2>
+                            <span className="small muted">{nextShifts.filter(shortNext).length ? `${nextShifts.filter(shortNext).length} of the next ${nextShifts.length} short-staffed` : 'Next shifts covered'}</span>
+                        </div>
+                        <ShiftStaffing jobId={id} shifts={nextShifts} assignments={assignments} officers={assignable} editable={open} />
+                        {nextShifts.length < shifts.length ? (
+                            <Disclosure summary={`Staff all ${shifts.length} shifts`} className="mt-4">
+                                <ShiftStaffing jobId={id} shifts={shifts} assignments={assignments} officers={assignable} editable={open} />
+                            </Disclosure>
+                        ) : null}
+                    </section>
+                ) : null}
 
                 <section className="card">
                     <h2 className="mb-2">On site</h2>

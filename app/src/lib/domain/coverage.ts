@@ -42,7 +42,7 @@ export type ShortStaffedJob = {
     title: string;
     job_number: string;
     status: string;
-    /** Earliest shift start across the job's shifts — what Cameron sorts by. */
+    /** Start of the job's first short shift — what Cameron sorts by and acts on. */
     next_start: string;
     short_shifts: number;
     short_by: number;
@@ -94,24 +94,17 @@ export function shortStaffedJobs(shifts: CoverableShiftWithJob[], assignments: A
         if (!job || !ACTIVE_JOB.has(job.status) || !isLive(shift)) continue;
 
         const short_by = Math.max(0, shift.officers_required - (counts.get(shift.id) ?? 0));
+        /* Only short shifts count toward the card, and the job is dated by its
+           first SHORT shift: an earlier covered night is not the gap. Callers
+           need not order the shifts. */
+        if (short_by === 0) continue;
         const entry = byJob.get(job.id);
         if (!entry) {
-            byJob.set(job.id, {
-                id: job.id,
-                title: job.title,
-                job_number: job.job_number,
-                status: job.status,
-                next_start: shift.starts_at,
-                short_shifts: short_by > 0 ? 1 : 0,
-                short_by
-            });
+            byJob.set(job.id, { id: job.id, title: job.title, job_number: job.job_number, status: job.status, next_start: shift.starts_at, short_shifts: 1, short_by });
             continue;
         }
-        if (short_by > 0) {
-            entry.short_shifts += 1;
-            entry.short_by += short_by;
-        }
-        /* Do not assume the caller ordered the shifts. */
+        entry.short_shifts += 1;
+        entry.short_by += short_by;
         if (shift.starts_at < entry.next_start) entry.next_start = shift.starts_at;
     }
 
@@ -149,4 +142,66 @@ export function conflictingShift<T extends TimeSpan & { shift_id: string }>(
         if (shiftsOverlap(target, h)) return h;
     }
     return null;
+}
+
+/* ---- Per-job coverage, for the jobs list ---- */
+
+export type JobCoverage = {
+    /** Live shifts that have not ended yet — the ones staffing can still change. */
+    shifts: number;
+    required: number;
+    assigned: number;
+    /** Sum of per-shift shortfalls, so over-assigning one shift never hides another. */
+    short_by: number;
+    short_shifts: number;
+};
+
+/**
+ * Coverage per job across its shifts that have not ended. A standing detail
+ * carries weeks of past nights; an empty assignment list on a shift that has
+ * already ended is history, not a gap anyone can fill, so it is not counted.
+ * `nowIso` is passed in so this stays clock-free.
+ */
+export function coverageByJob(
+    shifts: (CoverableShift & { job_id: string })[],
+    assignments: AssignmentRef[],
+    nowIso: string
+): Map<string, JobCoverage> {
+    const counts = countByShift(assignments);
+    const byJob = new Map<string, JobCoverage>();
+    for (const shift of shifts) {
+        if (!isLive(shift) || shift.ends_at <= nowIso) continue;
+        const assigned = counts.get(shift.id) ?? 0;
+        const short = Math.max(0, shift.officers_required - assigned);
+        const entry = byJob.get(shift.job_id) ?? { shifts: 0, required: 0, assigned: 0, short_by: 0, short_shifts: 0 };
+        entry.shifts += 1;
+        entry.required += shift.officers_required;
+        entry.assigned += assigned;
+        entry.short_by += short;
+        if (short > 0) entry.short_shifts += 1;
+        byJob.set(shift.job_id, entry);
+    }
+    return byJob;
+}
+
+/**
+ * The words a coverage figure is shown with. Short-staffed is carried in the
+ * text ("Short 2"), not only in a colour, so it survives a screen reader and a
+ * sunlit phone (WCAG 1.4.1).
+ */
+export function coverageLabel({ assigned, officers_required }: { assigned: number; officers_required: number }): { text: string; short: boolean; detail: string } {
+    const short = Math.max(0, officers_required - assigned);
+    return { text: `${assigned} / ${officers_required}`, short: short > 0, detail: short > 0 ? `Short ${short}` : 'Covered' };
+}
+
+/**
+ * Operator wording for a failed assignment insert. The UNIQUE (shift_id,
+ * officer_id) constraint is the duplicate rule (Acceptance 6); anything else is
+ * reported in plain words and never as the Postgres message.
+ */
+export function assignFailureMessage(error: { code?: string | null; message?: string | null }, officerName: string): string {
+    const duplicate = error.code === '23505' || /duplicate key/i.test(error.message ?? '');
+    return duplicate
+        ? `${officerName} is already assigned to this shift.`
+        : `Could not assign ${officerName}. Nothing was changed. Reload the page and try again.`;
 }
