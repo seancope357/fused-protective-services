@@ -399,14 +399,15 @@ d('responsive capture', () => {
         const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
         try {
             const page = await context.newPage();
-            await page.goto(`${BASE}/login`, { waitUntil: 'networkidle', timeout: 120_000 });
-            const password = page.getByLabel(/password/i);
+            /* ?as=staff opens the staff form directly (SPEC-022). */
+            await page.goto(`${BASE}/login?as=staff`, { waitUntil: 'networkidle', timeout: 120_000 });
+            const password = page.getByLabel('Password', { exact: true });
             for (let i = 0; i < 5 && !(await password.isVisible()); i++) {
                 /* Retried: a click before hydration does nothing. */
-                await page.getByRole('tab', { name: /command staff/i }).click();
+                await page.getByRole('radio', { name: /command staff/i }).check();
                 await password.waitFor({ state: 'visible', timeout: 3_000 }).catch(() => {});
             }
-            await page.getByLabel(/email/i).fill(owner.email);
+            await page.getByLabel('Email address', { exact: true }).fill(owner.email);
             await password.fill(owner.password);
             await page.getByRole('button', { name: /^sign in$/i }).click();
             await page.waitForURL(/\/login\/mfa/, { timeout: 60_000 }).catch(async () => {
@@ -418,8 +419,10 @@ d('responsive capture', () => {
 
             for (let attempt = 0; attempt < 2; attempt++) {
                 await waitForFreshStep(6);
+                /* Six digits submit on their own (SPEC-022); click only if not. */
                 await page.getByLabel(/code/i).fill(totp(owner.totpSecret));
-                await page.getByRole('button', { name: /verify/i }).click();
+                const auto = await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 5_000 }).then(() => true, () => false);
+                if (!auto) await page.getByRole('button', { name: /verify/i }).click().catch(() => {});
                 const ok = await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 30_000 }).then(() => true, () => false);
                 if (ok) break;
                 if (attempt === 1) {

@@ -1,58 +1,86 @@
 'use client';
 
-import { useActionState, useState } from 'react';
-import { requestMagicLink, signInWithPassword, type AuthState } from '@/lib/auth-actions';
+import Link from 'next/link';
+import { useActionState, useEffect, useState } from 'react';
+import { signInWithPassword, type AuthState } from '@/lib/auth-actions';
+import { LOGIN_METHOD_KEY, parseLoginMethod, type LoginMethod } from '@/lib/security/entry';
+import { EmailLinkForm } from './email-link-form';
 
 const initial: AuthState = {};
 
-export function LoginForms({ next }: { next: string }) {
-    const [mode, setMode] = useState<'client' | 'staff'>('client');
-    const [linkState, linkAction, linkPending] = useActionState(requestMagicLink, initial);
-    const [pwState, pwAction, pwPending] = useActionState(signInWithPassword, initial);
+function readSaved(): LoginMethod | null {
+    try {
+        return parseLoginMethod(window.localStorage.getItem(LOGIN_METHOD_KEY));
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Method choice (SPEC-022 §2): a native radio group, so arrow keys, focus and
+ * the accessible name come from the browser. `?as=` wins; otherwise the last
+ * method chosen on this device. Only the method is stored, never the email.
+ */
+export function LoginForms({ next, initialMethod }: { next: string; initialMethod: LoginMethod | null }) {
+    const [method, setMethod] = useState<LoginMethod>(initialMethod ?? 'link');
+    useEffect(() => {
+        if (initialMethod) return;
+        const saved = readSaved();
+        if (saved) setMethod(saved);
+    }, [initialMethod]);
+    const choose = (m: LoginMethod) => {
+        setMethod(m);
+        try {
+            window.localStorage.setItem(LOGIN_METHOD_KEY, m);
+        } catch {
+            /* Private mode: the choice just is not remembered. */
+        }
+    };
 
     return (
         <div className="stack">
-            <div className="row" role="tablist" aria-label="Sign-in method">
-                <button type="button" role="tab" aria-selected={mode === 'client'} className={`btn btn--sm ${mode === 'client' ? 'btn--gold' : 'btn--ghost'}`} onClick={() => setMode('client')}>
-                    Client or officer
-                </button>
-                <button type="button" role="tab" aria-selected={mode === 'staff'} className={`btn btn--sm ${mode === 'staff' ? 'btn--gold' : 'btn--ghost'}`} onClick={() => setMode('staff')}>
-                    Command staff
-                </button>
-            </div>
-
-            {mode === 'client' ? (
-                <form action={linkAction} className="stack" aria-busy={linkPending}>
-                    <input type="hidden" name="next" value={next} />
-                    <div className="field">
-                        <label htmlFor="link-email">Email address</label>
-                        <input id="link-email" name="email" type="email" autoComplete="email" required placeholder="you@company.com" />
-                        <div className="field__hint">We email you a one-time sign-in link. No password to remember.</div>
-                    </div>
-                    <button type="submit" className="btn btn--gold btn--block" disabled={linkPending}>
-                        {linkPending ? 'Sending…' : 'Email me a sign-in link'}
-                    </button>
-                    <p className={`alert ${linkState.error ? 'alert--bad' : 'alert--good'}`} role="status" aria-live="polite">
-                        {linkState.error ?? linkState.message ?? ''}
-                    </p>
-                </form>
-            ) : (
-                <form action={pwAction} className="stack" aria-busy={pwPending}>
-                    <input type="hidden" name="next" value={next === '/' ? '/portal' : next} />
-                    <div className="field">
-                        <label htmlFor="pw-email">Email address</label>
-                        <input id="pw-email" name="email" type="email" autoComplete="username" required />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="pw-password">Password</label>
-                        <input id="pw-password" name="password" type="password" autoComplete="current-password" required />
-                    </div>
-                    <button type="submit" className="btn btn--gold btn--block" disabled={pwPending}>
-                        {pwPending ? 'Signing in…' : 'Sign in'}
-                    </button>
-                    <p className="alert alert--bad" role="status" aria-live="polite">{pwState.error ?? ''}</p>
-                </form>
-            )}
+            <fieldset className="entry-method">
+                <legend className="entry-method__legend">How do you sign in?</legend>
+                <div className="entry-method__options">
+                    <label className="entry-method__option">
+                        <input type="radio" name="method" value="link" checked={method === 'link'} onChange={() => choose('link')} />
+                        <span className="entry-method__title">Email link</span>
+                        <span className="entry-method__who">Clients and officers</span>
+                    </label>
+                    <label className="entry-method__option">
+                        <input type="radio" name="method" value="staff" checked={method === 'staff'} onChange={() => choose('staff')} />
+                        <span className="entry-method__title">Password + code</span>
+                        <span className="entry-method__who">Command staff</span>
+                    </label>
+                </div>
+            </fieldset>
+            {method === 'link' ? <EmailLinkForm kind="link" next={next} /> : <StaffForm next={next} />}
         </div>
+    );
+}
+
+function StaffForm({ next }: { next: string }) {
+    const [state, action, pending] = useActionState(signInWithPassword, initial);
+    return (
+        <form action={action} className="stack" aria-busy={pending} aria-labelledby="staff-heading">
+            <h2 id="staff-heading" className="visually-hidden">Command staff sign-in</h2>
+            <input type="hidden" name="next" value={next === '/' ? '/portal' : next} />
+            <div className="field">
+                <label htmlFor="pw-email">Email address</label>
+                <input id="pw-email" name="email" type="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} required enterKeyHint="next" />
+            </div>
+            <div className="field">
+                <div className="entry-label-row">
+                    <label htmlFor="pw-password" className="field__label">Password</label>
+                    <Link href="/login/forgot" className="entry-link">Forgot password?</Link>
+                </div>
+                <input id="pw-password" name="password" type="password" autoComplete="current-password" required enterKeyHint="go" aria-describedby="pw-hint" />
+                <div className="field__hint" id="pw-hint">Next you will enter the 6-digit code from your authenticator app.</div>
+            </div>
+            <button type="submit" className="btn btn--gold btn--block" disabled={pending}>
+                {pending ? 'Signing in…' : 'Sign in'}
+            </button>
+            <p className="alert alert--bad" role="status" aria-live="polite">{state.error ?? ''}</p>
+        </form>
     );
 }

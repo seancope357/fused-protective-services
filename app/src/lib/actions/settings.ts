@@ -2,7 +2,8 @@
 
 import { requireStaff } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { newPasswordProblem } from '@/lib/security/policy';
+import { newPasswordProblem, passwordErrorMessage as passwordError } from '@/lib/security/policy';
+import { redirect } from 'next/navigation';
 import { done, str } from './util';
 
 const KEYS = ['owner_name', 'owner_email', 'owner_phone', 'default_tax_rate_pct', 'default_net_term_id', 'default_deposit_pct', 'brief_arrival_window', 'proposal_terms'] as const;
@@ -11,15 +12,6 @@ const KEYS = ['owner_name', 'owner_email', 'owner_phone', 'default_tax_rate_pct'
    trimmed password with a leading or trailing space could never be used to
    sign in. Capped only so a pasted essay is not sent to the auth server. */
 const secret = (fd: FormData, key: string): string => String(fd.get(key) ?? '').slice(0, 200);
-
-/* GoTrue refusals, reworded for the person at the form. The raw message is
-   developer phrasing and, for weak_password, lists rule names. */
-function passwordError(code: string | undefined, fallback: string): string {
-    if (code === 'same_password') return 'Choose a password different from the one you have now.';
-    if (code === 'weak_password') return 'That password is too easy to guess. Try a longer one.';
-    if (code === 'reauthentication_needed' || code === 'insufficient_aal') return 'For your security, sign out, sign in again, then set your password.';
-    return `Could not change the password: ${fallback}`;
-}
 
 /** Key/value settings; the notification engine reads owner_email / owner_phone. */
 export async function saveSettings(formData: FormData): Promise<void> {
@@ -89,7 +81,8 @@ export async function setInitialPassword(formData: FormData): Promise<void> {
     const { error: refreshError } = await supabase.auth.refreshSession();
     if (refreshError) {
         await supabase.auth.signOut();
-        done('/login', 'Your password is set. Sign in again with your new password.');
+        /* A coded notice: /login is public and renders no free-text ?msg (SPEC-022). */
+        redirect('/login?notice=password_set');
     }
     done('/portal', 'Your password is set. Welcome to the portal.');
 }
