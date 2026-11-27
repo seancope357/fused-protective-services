@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { passwordRecoveryEnabled } from '@/lib/security/recovery-flag';
 import { getEntryState, homeFor } from '@/lib/auth';
 import { EntryCard } from '../entry-card';
 import { EmailLinkForm } from '../email-link-form';
@@ -9,6 +10,7 @@ export const metadata: Metadata = { title: 'Reset your password' };
 export const dynamic = 'force-dynamic';
 
 export default async function ForgotPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+    if (!passwordRecoveryEnabled()) notFound();
     const params = await searchParams;
     const state = await getEntryState();
     /* Signed in already: the password is changed in Settings, not here. */

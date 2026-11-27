@@ -9,6 +9,7 @@ import { appUrl } from '@/lib/shared';
 import { requestIp } from '@/lib/http';
 import { getEntryState } from '@/lib/auth';
 import { resetGate } from './reset-gate';
+import { passwordRecoveryEnabled } from './recovery-flag';
 import { done } from '@/lib/actions/util';
 import { linkCooldown, loginAllowed } from './login-gate';
 import { EMAIL_LINK_LIFETIME_MINUTES, newPasswordProblem, passwordErrorMessage } from './policy';
@@ -36,6 +37,7 @@ import type { AuthState } from '@/lib/auth-actions';
 const secret = (fd: FormData, key: string): string => String(fd.get(key) ?? '').slice(0, 200);
 
 export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
+    if (!passwordRecoveryEnabled()) return { error: 'Password reset is not available yet. Contact dispatch to reset your password.' };
     const parsed = z.object({ email: z.email() }).safeParse({ email: String(formData.get('email') || '').trim().toLowerCase() });
     if (!parsed.success) return { error: 'Enter a valid email address.' };
     const email = parsed.data.email;
@@ -68,6 +70,7 @@ export async function requestPasswordReset(_prev: AuthState, formData: FormData)
 }
 
 export async function completePasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
+    if (!passwordRecoveryEnabled()) return { error: 'Password reset is not available yet. Contact dispatch to reset your password.' };
     const gate = await resetGate();
     if (gate) redirect(gate);
     const state = await getEntryState();

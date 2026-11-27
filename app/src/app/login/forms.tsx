@@ -21,7 +21,7 @@ function readSaved(): LoginMethod | null {
  * the accessible name come from the browser. `?as=` wins; otherwise the last
  * method chosen on this device. Only the method is stored, never the email.
  */
-export function LoginForms({ next, initialMethod }: { next: string; initialMethod: LoginMethod | null }) {
+export function LoginForms({ next, initialMethod, recovery = true }: { next: string; initialMethod: LoginMethod | null; recovery?: boolean }) {
     const [method, setMethod] = useState<LoginMethod>(initialMethod ?? 'link');
     useEffect(() => {
         if (initialMethod) return;
@@ -54,12 +54,12 @@ export function LoginForms({ next, initialMethod }: { next: string; initialMetho
                     </label>
                 </div>
             </fieldset>
-            {method === 'link' ? <EmailLinkForm kind="link" next={next} /> : <StaffForm next={next} />}
+            {method === 'link' ? <EmailLinkForm kind="link" next={next} /> : <StaffForm next={next} recovery={recovery} />}
         </div>
     );
 }
 
-function StaffForm({ next }: { next: string }) {
+function StaffForm({ next, recovery }: { next: string; recovery: boolean }) {
     const [state, action, pending] = useActionState(signInWithPassword, initial);
     return (
         <form action={action} className="stack" aria-busy={pending} aria-labelledby="staff-heading">
@@ -72,7 +72,7 @@ function StaffForm({ next }: { next: string }) {
             <div className="field">
                 <div className="entry-label-row">
                     <label htmlFor="pw-password" className="field__label">Password</label>
-                    <Link href="/login/forgot" className="entry-link">Forgot password?</Link>
+                    {recovery ? <Link href="/login/forgot" className="entry-link">Forgot password?</Link> : null}
                 </div>
                 <input id="pw-password" name="password" type="password" autoComplete="current-password" required enterKeyHint="go" aria-describedby="pw-hint" />
                 <div className="field__hint" id="pw-hint">Next you will enter the 6-digit code from your authenticator app.</div>

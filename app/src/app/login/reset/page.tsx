@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { passwordRecoveryEnabled } from '@/lib/security/recovery-flag';
 import { getSession } from '@/lib/auth';
 import { resetGate } from '@/lib/security/reset-gate';
 import { MIN_PASSWORD_LENGTH } from '@/lib/security/policy';
@@ -13,6 +14,7 @@ export const dynamic = 'force-dynamic';
    has not opened a reset link, is not staff, or — with an authenticator
    enrolled — has not yet passed /login/mfa, somewhere else first. */
 export default async function ResetPage() {
+    if (!passwordRecoveryEnabled()) notFound();
     const gate = await resetGate();
     if (gate) redirect(gate);
     const session = await getSession();

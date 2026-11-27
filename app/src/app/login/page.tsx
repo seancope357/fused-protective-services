@@ -4,6 +4,7 @@ import { getEntryState } from '@/lib/auth';
 import { destinationFor, parseLoginMethod, safeNextPath, type EntryParams } from '@/lib/security/entry';
 import { EntryCard } from './entry-card';
 import { LoginForms } from './forms';
+import { passwordRecoveryEnabled } from '@/lib/security/recovery-flag';
 
 export const metadata: Metadata = { title: 'Sign in' };
 export const dynamic = 'force-dynamic';
@@ -41,7 +42,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     const next = safeNextPath(params.next) ?? '/';
     return (
         <EntryCard title="Sign in" params={params}>
-            <LoginForms next={next} initialMethod={parseLoginMethod(params.as)} />
+            <LoginForms next={next} initialMethod={parseLoginMethod(params.as)} recovery={passwordRecoveryEnabled()} />
         </EntryCard>
     );
 }
