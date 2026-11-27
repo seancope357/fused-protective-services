@@ -13,7 +13,7 @@ import { aerialIntent, prepareAerialInquiry, withAerialIntent } from './aerial-i
 
 const reference = () => 'TX-FPS-' + String(Math.floor(1000 + Math.random() * 9000));
 
-async function deliver(payload) {
+export async function deliver(payload) {
     /* 1. Local backup (instant offline resilience) */
     try {
         localStorage.setItem('last_fused_quote', JSON.stringify(payload));

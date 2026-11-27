@@ -331,13 +331,80 @@
                 Commissioned armed and unarmed tactical officers, VIP executive close protection, luxury event and nightlife venue security, and commercial perimeter defense. Rapid deployment across Austin, San Antonio, and statewide Texas.
             </p>
 
-            <div class="hero-actions">
-                <a href="#quote" class="btn-gold">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon ui-icon--lg ui-icon--filled"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg> Request Immediate Security Detail
-                </a>
-                <a href="#assessment" class="btn-secondary-glass">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon ui-icon--lg"><circle cx="12" cy="12" r="10"></circle><line x1="22" y1="12" x2="18" y2="12"></line><line x1="6" y1="12" x2="2" y2="12"></line><line x1="12" y1="6" x2="12" y2="12"></line><line x1="12" y1="22" x2="12" y2="18"></line></svg> 60-Sec Threat Assessment
-                </a>
+
+            <div class="qr-card" id="quickRequest" data-quick-request aria-labelledby="qrHeading">
+                <p class="qr-eyebrow"><span class="qr-pulse" aria-hidden="true"></span> Dispatch is staffed 24/7</p>
+                <h2 class="qr-heading" id="qrHeading">What do you need protected?</h2>
+                <p class="qr-intro">Pick one. Then leave a name and number and dispatch calls you back. Three fields, no forms to decode.</p>
+
+                <ul class="qr-options" role="list" data-qr-options>
+                    
+                    <li><a href="#quote" class="qr-option" data-situation="event">
+                        <span class="qr-option__label">An event or venue</span>
+                        <span class="qr-option__hint">Galas, concerts, private parties</span>
+                    </a></li>
+                    <li><a href="#quote" class="qr-option" data-situation="person">
+                        <span class="qr-option__label">A person or executive</span>
+                        <span class="qr-option__hint">Close protection, travel, VIPs</span>
+                    </a></li>
+                    <li><a href="#quote" class="qr-option" data-situation="home">
+                        <span class="qr-option__label">A home, estate or ranch</span>
+                        <span class="qr-option__hint">Residences, while you travel</span>
+                    </a></li>
+                    <li><a href="#quote" class="qr-option" data-situation="business">
+                        <span class="qr-option__label">A business or property</span>
+                        <span class="qr-option__hint">Offices, lots, patrols</span>
+                    </a></li>
+                    <li><a href="#quote" class="qr-option" data-situation="site">
+                        <span class="qr-option__label">A construction site</span>
+                        <span class="qr-option__hint">Overnight watch, equipment</span>
+                    </a></li>
+                    <li><a href="#quote" class="qr-option" data-situation="nightlife">
+                        <span class="qr-option__label">A bar, restaurant or club</span>
+                        <span class="qr-option__hint">Door teams, crowd control</span>
+                    </a></li>
+                    <li><a href="#quote" class="qr-option qr-option--urgent" data-situation="threat">
+                        <span class="qr-option__label">Someone is threatening me now</span>
+                        <span class="qr-option__hint">Urgent: we answer first</span>
+                    </a></li>
+                </ul>
+
+                <div class="qr-step" data-qr-step hidden>
+                    <button type="button" class="qr-back" data-qr-back>&larr; Change</button>
+                    <p class="qr-chosen" data-qr-chosen tabindex="-1"></p>
+
+                    <div class="qr-urgent" data-qr-urgent hidden>
+                        <p class="qr-urgent__lead"><strong>In danger right now? Call 911 first.</strong></p>
+                        <a class="btn-gold btn-gold--block qr-call" href="tel:+15125550199">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon ui-icon--lg ui-icon--filled"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg> Call Fused dispatch (512) 555-0199
+                        </a>
+                        <p class="qr-urgent__or">Or leave your number below and dispatch calls you.</p>
+                    </div>
+
+                    <form id="quickRequestForm" class="qr-form" novalidate>
+                        <div class="qr-field">
+                            <label for="qrName">Your name</label>
+                            <input id="qrName" name="qrName" type="text" autocomplete="name" required enterkeyhint="next">
+                        </div>
+                        <div class="qr-field">
+                            <label for="qrPhone">Best phone number</label>
+                            <input id="qrPhone" name="qrPhone" type="tel" inputmode="tel" autocomplete="tel" required enterkeyhint="next">
+                        </div>
+                        <div class="qr-field">
+                            <label for="qrDetails">Where and when <span class="qr-optional">(optional)</span></label>
+                            <input id="qrDetails" name="qrDetails" type="text" autocomplete="off" placeholder="e.g. Lake Travis home, this Saturday night" enterkeyhint="send">
+                        </div>
+                        <div class="hp-field" aria-hidden="true">
+                            <label for="qrWebsite">Leave this field empty</label>
+                            <input type="text" id="qrWebsite" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+                        <button type="submit" class="btn-gold btn-gold--block btn-gold--lg">Request a call back</button>
+                        <p class="qr-fine">Confidential. We use your number only to answer this request. <a href="privacy">Privacy</a></p>
+                    </form>
+                    <p class="qr-status" id="qrStatus" role="status" aria-live="polite" tabindex="-1"></p>
+                </div>
+
+                <p class="qr-alt"><a href="#quote">Prefer the detailed form</a><span aria-hidden="true"> · </span><a href="#assessment">60-second threat assessment</a></p>
             </div>
 
             <div class="metrics-grid">
@@ -1109,6 +1176,60 @@
     "productionHosts": [
       "fusedprotectiveservices.com",
       "www.fusedprotectiveservices.com"
+    ]
+  },
+  "quickRequest": {
+    "marker": "Quick request from the homepage.",
+    "situations": [
+      {
+        "id": "event",
+        "label": "An event or venue",
+        "division": "Special Event & Venue Security",
+        "armedPreference": "Command Recommendation Based on Assessment",
+        "emergency": false
+      },
+      {
+        "id": "person",
+        "label": "A person or executive",
+        "division": "Executive & VIP Close Protection (Level IV PPO)",
+        "armedPreference": "Armed Commissioned Officers (Level III / IV)",
+        "emergency": false
+      },
+      {
+        "id": "home",
+        "label": "A home, estate or ranch",
+        "division": "Private Estate & Ranch Defense",
+        "armedPreference": "Command Recommendation Based on Assessment",
+        "emergency": false
+      },
+      {
+        "id": "business",
+        "label": "A business or property",
+        "division": "Commercial & Property Patrol",
+        "armedPreference": "Command Recommendation Based on Assessment",
+        "emergency": false
+      },
+      {
+        "id": "site",
+        "label": "A construction site",
+        "division": "Construction Site Security",
+        "armedPreference": "Command Recommendation Based on Assessment",
+        "emergency": false
+      },
+      {
+        "id": "nightlife",
+        "label": "A bar, restaurant or club",
+        "division": "Restaurant, Bar & Nightlife Venue Security",
+        "armedPreference": "Command Recommendation Based on Assessment",
+        "emergency": false
+      },
+      {
+        "id": "threat",
+        "label": "Someone is threatening me now",
+        "division": "Emergency Tactical Dispatch",
+        "armedPreference": "Armed Commissioned Officers (Level III / IV)",
+        "emergency": true
+      }
     ]
   },
   "aerialInquiry": {

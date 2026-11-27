@@ -13,6 +13,7 @@ import { aerial } from '../data/aerial.mjs';
 import { armedPreferences } from '../data/intake.mjs';
 import { assessment, recommendations } from '../data/assessment.mjs';
 import { tiers, defaultTier } from '../data/estimator.mjs';
+import { quickRequestClient } from '../data/quick-request.mjs';
 
 import { head } from './head.mjs';
 import { nav, drawer } from './nav.mjs';
@@ -34,6 +35,7 @@ import { dispatchBar, footer } from './footer.mjs';
     are how this island's contract drifts. */
 const clientConfig = () => ({
     site: { productionHosts: site.productionHosts },
+    quickRequest: quickRequestClient(),
     aerialInquiry: { ...aerial.inquiry, armedPreference: armedPreferences[aerial.inquiry.armedPreference] },
     assessment: {
         recommendations,

@@ -52,6 +52,7 @@ const STYLE_ORDER = [
     'components/drawer.css',
     'components/forge.css',
     'components/hero.css',
+    'components/quick-request.css',
     'components/metrics.css',
     'components/proof.css',
     'components/bookshelf.css',

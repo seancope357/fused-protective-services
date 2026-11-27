@@ -1,10 +1,12 @@
 /* ==========================================================================
-   HERO — EMBLEM, THESIS, ACTIONS, PROOF FIGURES
+   HERO — EMBLEM, THESIS, QUICK REQUEST, PROOF FIGURES
+   The quick request replaced the two hero buttons: the primary one scrolled
+   7,500px to an eleven-field form. The request now starts on the first screen.
    ========================================================================== */
 
 import { html } from '../lib/html.mjs';
 import { site, heroMetrics } from '../data/site.mjs';
-import { uiIcons } from '../data/icons.mjs';
+import { quickRequestCard } from './quick-request.mjs';
 
 export const hero = () => html`
     <section class="hero">
@@ -22,14 +24,7 @@ export const hero = () => html`
                 Commissioned armed and unarmed tactical officers, VIP executive close protection, luxury event and nightlife venue security, and commercial perimeter defense. Rapid deployment across Austin, San Antonio, and statewide Texas.
             </p>
 
-            <div class="hero-actions">
-                <a href="#quote" class="btn-gold">
-                    ${uiIcons.bolt('class="ui-icon ui-icon--lg ui-icon--filled"')} Request Immediate Security Detail
-                </a>
-                <a href="#assessment" class="btn-secondary-glass">
-                    ${uiIcons.crosshair('class="ui-icon ui-icon--lg"')} 60-Sec Threat Assessment
-                </a>
-            </div>
+${quickRequestCard()}
 
             <div class="metrics-grid">
                 ${heroMetrics.map(
