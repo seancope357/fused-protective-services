@@ -48,7 +48,8 @@ const clientConfig = () => ({
                 o.id,
                 { value: o.value, recommend: o.recommend, division: o.division, armed: o.armed }
             ])
-        )
+        ),
+        dangerFor: assessment.result.danger.recommend
     },
     estimator: {
         tiers: Object.fromEntries(

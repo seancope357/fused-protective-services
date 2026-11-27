@@ -39,7 +39,7 @@ merge a PR it did not open.
 | W1 | SPEC-017: serve only public files | S | build | W0 | done: #15 `2be244a`; production internal paths 404, pages 200 (2026-11-26) |
 | W2 | Doc sync: GO_LIVE, specs README, progress tracker | XS | build | W1 | done: #16 |
 | W3 | SPEC-004 re-cut: health checks plus a daily-tick dead-man's switch | M | build | W1 | done: #17 `81917a3`; #12 closed |
-| W4 | SPEC-018: claims guardrail and an honest emergency confirmation | S | build | W1 | ready |
+| W4 | SPEC-018: claims guardrail and an honest emergency confirmation | S | build | W1 | code done: `feat/spec-018-claims` (local, unpushed). Sean chose removal over confirmation, 2026-11-27 |
 | W5 | SPEC-013 resume: emergency lead reaches a phone via Telegram ($0) | M | build | W3 | ready |
 | **G1** | **F1 dry run on production: lead → quote → proposal → job → invoice → paid → review** | — | **Cameron and Sean** | W3, W5 | human gate |
 | W6 | Response-time measurement (OPERATIONS-PLAN item 5) | S | build | W2 | ready |

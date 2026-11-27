@@ -22,7 +22,7 @@ export const sectionHead = ({ tag, title, desc }) => html`
 export const placeholderFlag = (fact, what) =>
     fact?.placeholder ? html`<span class="placeholder-flag" role="note">Placeholder ${what}</span>` : '';
 
-/** The 24/7 line. One definition, so the label and the href cannot diverge. */
+/** The dispatch line. One definition, so the label and the href cannot diverge. */
 export const callLink = ({ className, label, iconClass = '' }) => html`<a href="tel:${site.phone.e164}" class="${className}"${site.phone.placeholder ? ' data-placeholder="phone"' : ''}>
                     ${uiIcons.phone(iconClass ? `class="ui-icon ${iconClass}"` : '')} ${label ?? site.phone.display}
                 </a>${placeholderFlag(site.phone, 'phone')}`;

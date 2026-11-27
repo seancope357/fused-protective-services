@@ -49,7 +49,7 @@ export type Rule = {
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const button = (href: string, label: string) => `<p style="margin:0"><a href="${esc(href)}" style="display:inline-block;background:#c6a25c;color:#050504;font-weight:800;padding:12px 22px;border-radius:8px;text-decoration:none">${esc(label)}</a></p>`;
 const para = (text: string) => `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#a8a29e">${esc(text)}</p>`;
-const dispatchLine = `24/7 dispatch: ${site.phone.display} · ${site.email}`;
+const dispatchLine = `Dispatch: ${site.phone.display} · ${site.email}`;
 const firstName = (c?: Client | null) => (c?.billing_contact_name || c?.name || 'there').split(' ')[0];
 const divisionName = (v?: string | null) => divisionByQuoteValue(v)?.heading ?? v ?? 'Security detail';
 const jobWhen = (job: Job) => `${fmtDateTime(job.starts_at)} – ${fmtTime(job.ends_at)}`;

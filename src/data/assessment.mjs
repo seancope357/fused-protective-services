@@ -16,7 +16,7 @@ import { armedPreferences } from './intake.mjs';
 
 export const recommendations = {
     ppo: 'Level IV Personal Protection Officer (PPO) + Dedicated Plainclothes Escort',
-    patrol: '24/7 Marked Mobile Patrols + Level III Static Gatehouse Guard',
+    patrol: 'Marked Mobile Patrols + Level III Static Gatehouse Guard',
     squad: 'Level III Commissioned Armed Security Squad',
     rapid: 'Emergency Tactical Dispatch — Armed Commissioned Officers. If anyone is in immediate danger, call 911 first.'
 };
@@ -101,7 +101,7 @@ export const assessment = {
                     /* An immediate known threat is an emergency wherever it
                        happens. It routes the quote form to Emergency Tactical
                        Dispatch, which the intake and the database both triage
-                       as `emergency` — the 45-minute window and the owner page.
+                       as `emergency` — the owner page and the 911-first confirmation.
                        Until 2026-09-14 this answer carried no routing, so the
                        environment decided and a construction site under threat
                        was recommended routine patrol at standard priority. */
@@ -119,8 +119,16 @@ export const assessment = {
 
     result: {
         heading: 'Tactical Deployment Recommendation',
-        body: 'Based on your threat parameters, our operations team recommends a hybrid perimeter and close-protection detail to ensure zero breach points.',
+        body: 'Based on your threat parameters, our operations team recommends a hybrid perimeter and close-protection detail.',
         cta: 'Transfer Plan to Official Quote Form',
+        /* Shown only for the recommendation named here (an immediate known
+           threat), ABOVE the recommendation and the quote button: someone in
+           danger now needs 911 and a phone, not a form (SPEC-018). */
+        danger: {
+            recommend: 'rapid',
+            heading: 'In danger right now? Call 911.',
+            body: 'Then call dispatch. Do not wait on the quote form.'
+        },
         /* Shown before any answer exists, and the value the markup ships with
            so the panel is never empty on first paint. */
         placeholder: recommendations.squad

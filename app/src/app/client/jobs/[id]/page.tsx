@@ -49,7 +49,7 @@ export default async function ClientJobPage({ params }: { params: Promise<{ id: 
                         <dt>Arrival</dt><dd>{job.arrival_window ?? 'Officers arrive 30 minutes before start'}</dd>
                         <dt>On-site contact</dt><dd>{[job.onsite_contact_name, job.onsite_contact_phone].filter(Boolean).join(' · ') || site?.onsite_contact_name || '—'}</dd>
                         <dt>What to prepare</dt><dd>{job.client_prep_notes ?? 'Nothing further is needed from you before arrival.'}</dd>
-                        <dt>Dispatch</dt><dd><a href={`tel:${company.phone.e164}`}>{company.phone.display}</a> (24/7)</dd>
+                        <dt>Dispatch</dt><dd><a href={`tel:${company.phone.e164}`}>{company.phone.display}</a></dd>
                     </dl>
                     {job.completion_summary ? <><h3 className="mt-6 mb-2">After-action summary</h3><p>{job.completion_summary}</p></> : null}
                 </section>

@@ -10,7 +10,7 @@
 export const faqs = [
     {
         question: 'How rapidly can Fused deploy officers in Texas?',
-        answer: 'For planned contracts and events, we prefer 24–48 hours advance notice to run proper site recon and operational plans. For emergency or immediate threats, our rapid tactical dispatch team can deploy commissioned officers in under 45 minutes in the greater Austin and San Antonio areas.'
+        answer: 'For planned contracts and events, we prefer 24–48 hours advance notice to run proper site recon and operational plans. For emergency or immediate threats, call our dispatch line and we deploy commissioned officers as fast as the detail allows. If anyone is in danger right now, call 911 first.'
     },
     {
         question: 'Which areas of Texas does Fused operate in?',
@@ -26,6 +26,6 @@ export const faqs = [
     },
     {
         question: 'What commercial insurance coverage do you maintain?',
-        answer: 'Fused Protective Services carries comprehensive commercial general liability insurance ($2,000,000+ aggregate), armed liability riders, and workers’ compensation coverage exceeding all Texas state statutory requirements. Certificates of Insurance (COI) naming your organization as additional insured are provided upon contract execution.'
+        answer: 'Fused Protective Services carries commercial general liability insurance as Texas licensing requires. Certificates of Insurance (COI) naming your organization as additional insured are provided upon contract execution.'
     }
 ];

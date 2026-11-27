@@ -10,8 +10,15 @@ import { escapeHtml } from './http.mjs';
 const GOLD = '#c6a25c';
 const CARBON = '#090a09';
 
-/* Response promises, mirrored from the intake handler's public copy. */
-export const responseWindow = (priority) => (priority === 'emergency' ? '45 minutes' : '2 hours');
+/* Response promises, mirrored from the intake handler's public copy.
+   An emergency gets NO callback promise (SPEC-018): the old "45 minutes" was
+   never confirmed, and a person in danger should not be waiting on one. They
+   are told to call 911 and the dispatch line instead. `null` means "promise
+   nothing"; every caller must handle it. */
+export const responseWindow = (priority) => (priority === 'emergency' ? null : '2 hours');
+
+/** The first thing an emergency submitter is told, everywhere. */
+export const dangerNow = () => `If anyone is in danger right now, call 911. Then call dispatch at ${site.phone.display}.`;
 
 /**
  * The one branded email layout. Also used by the portal's notification
@@ -80,7 +87,9 @@ export function ownerAlert({ isCandidate, record, priority, persisted }) {
     const html = emailShell({
         title: subject,
         intro: persisted
-            ? `Respond within ${escapeHtml(responseWindow(priority))} — that is what the site promised this contact.`
+            ? responseWindow(priority)
+                ? `Respond within ${escapeHtml(responseWindow(priority))} — that is what the site promised this contact.`
+                : 'EMERGENCY — call this contact now. The site promised no callback time; it told them to call 911 if anyone is in danger, then to call dispatch.'
             : '<strong style="color:#ef4444">Database write failed. This email is the only record of this submission.</strong>',
         rows,
         outro: r.phone
@@ -98,7 +107,7 @@ export function ownerSms({ record, priority }) {
     return (
         `FUSED ${priority.toUpperCase()} ${r.ref_code}: ${r.service_division} — ${r.full_name}` +
         `${r.company ? ` (${r.company})` : ''} ${r.phone}. ${r.deployment_location}. ${r.schedule}.` +
-        ` Site promised contact within ${responseWindow(priority)}.`
+        (responseWindow(priority) ? ` Site promised contact within ${responseWindow(priority)}.` : ' Call them now.')
     );
 }
 
@@ -136,22 +145,31 @@ export function clientConfirmation({ isCandidate, record, priority }) {
         ['Location', r.deployment_location],
         ['Schedule', r.schedule]
     ];
-    const steps = [
-        `A commanding officer reviews your request and contacts you within ${eta} at ${r.phone || r.email}.`,
-        'We confirm scope, officer count, armed level, and timing, then send a formal proposal for your approval.',
-        `If this is urgent, do not wait for the callback — dial dispatch at ${site.phone.display}.`
-    ];
+    /* An emergency leads with 911 and the dispatch line, ahead of any quote
+       or proposal language (SPEC-018). */
+    const steps = eta
+        ? [
+            `A commanding officer reviews your request and contacts you within ${eta} at ${r.phone || r.email}.`,
+            'We confirm scope, officer count, armed level, and timing, then send a formal proposal for your approval.',
+            `If this is urgent, do not wait for the callback — dial dispatch at ${site.phone.display}.`
+        ]
+        : [
+            dangerNow(),
+            `Dispatch has your request and a commanding officer will call ${r.phone || r.email}. Do not wait for that call if the threat is active.`,
+            'Once you are safe, we confirm scope, officer count, armed level, and timing, then send a formal proposal for your approval.'
+        ];
     return {
         subject,
-        text: `${firstName},\n\nYour security detail request was received by ${site.name}.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nWhat happens next:\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\n24/7 dispatch: ${site.phone.display}\n${site.email}`,
+        text: `${firstName},\n\nYour security detail request was received by ${site.name}.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nWhat happens next:\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nDispatch: ${site.phone.display}\n${site.email}`,
         html: emailShell({
             title: 'Your request is with dispatch',
-            intro: `${escapeHtml(firstName)}, your security detail request was received. Your dispatch reference is <strong style="color:${GOLD};font-family:'JetBrains Mono',monospace">${escapeHtml(r.ref_code)}</strong>.`,
+            intro: (eta ? '' : `<strong style="color:#ef4444">${escapeHtml(dangerNow())}</strong><br><br>`) +
+                `${escapeHtml(firstName)}, your security detail request was received. Your dispatch reference is <strong style="color:${GOLD};font-family:'JetBrains Mono',monospace">${escapeHtml(r.ref_code)}</strong>.`,
             rows,
             outro:
                 `<p style="margin:0 0 8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${GOLD};font-weight:800">What happens next</p>` +
                 `<ol style="margin:0 0 20px;padding-left:20px;font-size:14px;line-height:1.7;color:#a8a29e">${steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>` +
-                `<p style="margin:0"><a href="tel:${site.phone.e164}" style="display:inline-block;background:${GOLD};color:#050504;font-weight:800;padding:12px 20px;border-radius:8px;text-decoration:none">24/7 Dispatch ${escapeHtml(site.phone.display)}</a></p>`
+                `<p style="margin:0"><a href="tel:${site.phone.e164}" style="display:inline-block;background:${GOLD};color:#050504;font-weight:800;padding:12px 20px;border-radius:8px;text-decoration:none">Call dispatch ${escapeHtml(site.phone.display)}</a></p>`
         })
     };
 }

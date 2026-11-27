@@ -31,7 +31,8 @@ export const hero = () => html`
                 </a>
             </div>
 
-            <div class="metrics-grid">
+            ${heroMetrics.length
+                ? html`<div class="metrics-grid">
                 ${heroMetrics.map(
                     (m) => html`
                 <div class="metric-item">
@@ -39,7 +40,8 @@ export const hero = () => html`
                     <div class="metric-label">${m.label}</div>
                 </div>`
                 )}
-            </div>
+            </div>`
+                : ''}
 
         </div>
     </section>`;

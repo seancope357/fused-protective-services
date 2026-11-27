@@ -4,9 +4,15 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import handler from '../api/intake.mjs';
 import { deployEnv, isProduction } from '../api/_lib/env.mjs';
 import { makeReq, makeRes, stubFetch, withEnv } from './helpers/http.mjs';
+import { assessment, recommendations } from '../src/data/assessment.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const CLEAR = {
     SUPABASE_URL: undefined,
@@ -228,6 +234,81 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
     const params = new URLSearchParams(sms.init.body);
     assert.equal(params.get('To'), '+15121111111');
     assert.match(params.get('Body'), /EMERGENCY/);
+});
+
+/* ---------- SPEC-018: an emergency is told 911 first, and promised no time ----------
+   The DB stub returns no priority, so the handler's own triage decides: the
+   routing under test is the real one, from the assessment answer onward. */
+
+async function submitAs(division) {
+    const e = withEnv({
+        SUPABASE_URL: 'https://db.example',
+        SUPABASE_SERVICE_ROLE_KEY: 'service',
+        RESEND_API_KEY: 'k',
+        DISPATCH_ALERT_TO: 'owner@example.com',
+        DISPATCH_ALERT_FROM: 'Fused Dispatch <dispatch@fusedprotectiveservices.com>'
+    });
+    const f = stubFetch((url, init) => {
+        if (url.endsWith('/rest/v1/rpc/intake_gate')) return { json: { allowed: true, retry_after: null, duplicate_of: null } };
+        if (url.endsWith('/rest/v1/client_quotes')) return { status: 201, json: [JSON.parse(init.body)] };
+        if (url.endsWith('/rest/v1/notifications')) return { status: 201, json: [] };
+        if (url === 'https://api.resend.com/emails') return { json: { id: 'email_1' } };
+        return null;
+    });
+    const res = makeRes();
+    await handler(makeReq({ body: quote({ formDivision: division }) }), res);
+    f.restore(); e.restore();
+    const emails = f.calls.filter((c) => c.url === 'https://api.resend.com/emails').map((c) => JSON.parse(c.init.body));
+    return {
+        res,
+        owner: emails.find((m) => m.to.includes('owner@example.com')),
+        client: emails.find((m) => !m.to.includes('owner@example.com'))
+    };
+}
+
+test('"Immediate Known Threat" routes to emergency, and every reply leads with 911', async () => {
+    const elevated = assessment.steps[1].options.find((o) => o.id === 'elevated');
+    assert.match(elevated.label, /Immediate Known Threat/);
+    assert.equal(elevated.recommend, 'rapid');
+
+    const { res, owner, client } = await submitAs(elevated.division);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.priority, 'emergency', 'the assessment answer must triage as an emergency');
+
+    /* On screen: 911, then dispatch, before anything else. */
+    assert.match(res.body.message, /^If anyone is in danger right now, call 911\. Then call dispatch at \(512\) 555-0199\./);
+    assert.doesNotMatch(res.body.message, /within/, 'no callback time is promised for an emergency');
+
+    /* Email: the 911 line is the first step and sits above the proposal step. */
+    const text = client.text;
+    assert.ok(text.indexOf('call 911') > -1, 'the confirmation email names 911');
+    assert.ok(text.indexOf('call 911') < text.indexOf('proposal'), '911 comes before any quote language');
+    assert.ok(client.html.indexOf('call 911') < client.html.indexOf('proposal'));
+    assert.doesNotMatch(text, /45|24\/7/);
+
+    assert.match(owner.html, /EMERGENCY — call this contact now/);
+});
+
+test('a routine request keeps its 2-hour reply window and no 911 lead', async () => {
+    const { res, client } = await submitAs('Commercial & Property Patrol');
+    assert.equal(res.body.priority, 'standard');
+    assert.match(res.body.message, /^Request received .* within 2 hours\./);
+    assert.match(client.text, /within 2 hours/);
+    assert.doesNotMatch(client.text, /911/);
+});
+
+test('the assessment result puts 911 and the dispatch line above the recommendation and the quote button', () => {
+    const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+    const result = html.slice(html.indexOf('id="quizResult"'));
+    const danger = result.indexOf('id="quizDanger"');
+    assert.ok(danger > -1, 'the danger block ships in the result panel');
+    assert.ok(danger < result.indexOf('id="quizRecommendationText"'));
+    assert.ok(danger < result.indexOf('data-action="apply-assessment"'));
+    assert.match(result.slice(danger, result.indexOf('id="quizRecommendationText"')), /Call 911[\s\S]*tel:\+15125550199/);
+
+    const island = JSON.parse(html.match(/<script[^>]*id="fps-config"[^>]*>([\s\S]*?)<\/script>/)[1]);
+    assert.equal(island.assessment.dangerFor, 'rapid');
+    assert.ok(recommendations[island.assessment.dangerFor], 'dangerFor names a real recommendation');
 });
 
 test('client confirmation is skipped, and reported, when no verified sender exists', async () => {

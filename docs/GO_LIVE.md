@@ -378,8 +378,9 @@ you can run a business on.
 - [ ] **F4 · Set expectations on the officer portal.** `/officer` is an honest stub: sign-in,
       role and RLS scoping work; assigned shifts, clock-in and checkpoint scans are Phase 2.
       Do not promise officers an app in recruiting material yet. **Owner: Cameron.**
-- [ ] **F5 · Response-time commitment staffed.** The site advertises a response window and
-      24/7 dispatch, and the scheduler pages at 2 hours unanswered. Someone must be on the
+- [ ] **F5 · Response-time commitment staffed.** The site promises a 2-hour reply on routine
+      requests (24/7 and the 45-minute emergency promise came off in SPEC-018), and the
+      scheduler pages at 2 hours unanswered. Someone must be on the
       other end of that page at 3am. **Owner: Cameron.**
 - [ ] **F6 · Reviews.** Nothing to do at launch — reviews are collected after every job and
       published from Portal → Reviews into `src/data/reviews.mjs`. The schema.org rating

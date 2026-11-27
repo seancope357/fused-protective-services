@@ -14,7 +14,9 @@
                               exit 1 if it drifted (for CI or a pre-push hook)
      node build.mjs --verify-release
                               --check, then exit 1 naming every business fact
-                              still marked `placeholder: true`. The release
+                              still marked `placeholder: true`, and every
+                              unconfirmed claim (src/data/claims.mjs) still
+                              on a public surface. The release
                               gate: run it immediately before a DNS cutover,
                               and in CI on tags and workflow_dispatch only.
 
@@ -35,6 +37,8 @@ import { legalPage } from './src/templates/legal/page.mjs';
 import { legalPages } from './src/data/legal.mjs';
 import { site } from './src/data/site.mjs';
 import { aerialPage } from './src/templates/aerial/page.mjs';
+import { claimSurfaces } from './src/data/claims.mjs';
+import { unverifiedClaims } from './src/lib/claims.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const STYLES = join(ROOT, 'src', 'styles');
@@ -341,12 +345,47 @@ function warnPlaceholders() {
     }
 }
 
+/* Unconfirmed operational claims on a public surface (SPEC-018). Scans the
+   generated pages as they would be written, plus the hand-written surfaces
+   listed in src/data/claims.mjs. A listed surface that is missing is itself
+   a finding: a rename must not silently drop a file from the scan. */
+function claimFindings() {
+    const pages = artefacts()
+        .filter(({ path }) => path.endsWith('.html'))
+        .map(({ path, contents }) => ({ name: path.replace(ROOT + '/', ''), text: contents }));
+    const missing = [];
+    const files = [];
+    for (const name of claimSurfaces) {
+        const path = join(ROOT, name);
+        if (existsSync(path)) files.push({ name, text: readFileSync(path, 'utf8') });
+        else missing.push(name);
+    }
+    return { found: unverifiedClaims([...pages, ...files]), missing };
+}
+
 /* The release gate, and the one place a placeholder is fatal rather than
    noisy. 37 Tex. Admin. Code §35.9 requires the real DPS licence number in
    every advertisement, and this website is advertising, so shipping B00000 to the
-   public domain is a regulatory problem and not a cosmetic one. */
+   public domain is a regulatory problem and not a cosmetic one. An
+   unconfirmed operational claim is the same kind of problem (SPEC-018). */
 function verifyRelease() {
     const pending = pendingPlaceholders();
+    const { found, missing } = claimFindings();
+
+    if (found.length || missing.length) {
+        console.error('\nNOT READY TO RELEASE — unconfirmed operational claims are public:');
+        for (const f of found) {
+            console.error(`  CLAIM    ${f.id} in ${f.surface}: "${f.match}" (${f.claim})`);
+        }
+        for (const name of missing) {
+            console.error(`  MISSING  claim surface ${name} (listed in src/data/claims.mjs)`);
+        }
+        console.error(
+            '\nRemove the copy, or record Cameron’s written confirmation in docs/OPEN_QUESTIONS.md\n' +
+            'and set `verified: true` on the claim in src/data/claims.mjs.'
+        );
+        process.exit(1);
+    }
 
     if (pending.length) {
         console.error('\nNOT READY TO RELEASE — placeholder business facts remain:');
@@ -361,7 +400,7 @@ function verifyRelease() {
         process.exit(1);
     }
 
-    console.log('\nNo placeholders pending. Release gate passed.');
+    console.log('\nNo placeholders pending and no unconfirmed claims public. Release gate passed.');
 }
 
 warnPlaceholders();

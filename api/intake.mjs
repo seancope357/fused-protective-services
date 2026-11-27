@@ -31,7 +31,7 @@ import { sendEmail, internalSender, publicSender } from './_lib/email.mjs';
 import { sendSms, ownerSmsRecipients } from './_lib/sms.mjs';
 import { gate, isHoneypotTripped } from './_lib/gate.mjs';
 import { report } from './_lib/report.mjs';
-import { ownerAlert, ownerSms, clientConfirmation, responseWindow } from './_lib/intake-messages.mjs';
+import { ownerAlert, ownerSms, clientConfirmation, responseWindow, dangerNow } from './_lib/intake-messages.mjs';
 
 /* Reference codes: 6 chars from an alphabet without 0/O/1/I. The DB enforces
    UNIQUE(ref_code); 32^6 ≈ 1e9 codes makes a collision a non-event. */
@@ -194,7 +194,10 @@ const receivedMessage = ({ isCandidate, record, priority, confirmed }) => {
     const contact = record.phone || record.email;
     const base = isCandidate
         ? `Application received — candidate reference ${record.ref_code}. Command review will contact ${contact} within 48 business hours.`
-        : `Request received — dispatch reference ${record.ref_code}. A commanding officer will contact ${contact} within ${responseWindow(priority)}.`;
+        : responseWindow(priority)
+            ? `Request received — dispatch reference ${record.ref_code}. A commanding officer will contact ${contact} within ${responseWindow(priority)}.`
+            /* Emergency: 911 and dispatch first, no callback promise (SPEC-018). */
+            : `${dangerNow()} Request received — dispatch reference ${record.ref_code}. A commanding officer will call ${contact}.`;
     return confirmed ? `${base} A confirmation email is on its way to ${record.email}.` : base;
 };
 

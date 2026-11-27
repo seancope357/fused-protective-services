@@ -76,6 +76,26 @@
     margin-bottom: 16px;
 }
 
+/* The 911 block for an immediate threat. Crimson, matching the urgent
+   division badge, and first in reading order after the heading. */
+.quiz-result-danger {
+    border: 1px solid var(--color-crimson);
+    background: rgba(239, 68, 68, 0.12);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin: 0 auto 16px;
+    max-width: 600px;
+}
+
+.quiz-result-danger[hidden] { display: none; }
+
+.quiz-result-danger-lead {
+    color: var(--text-pure);
+    font-size: clamp(14px, 1.4vw, 16px);
+    line-height: 1.5;
+    margin: 0 0 12px;
+}
+
 .quiz-result-body {
     font-size: clamp(13px, 1.1vw, 14.5px);
     color: var(--text-secondary);

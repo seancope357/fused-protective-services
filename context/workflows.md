@@ -183,7 +183,7 @@ When Cameron connects his HubSpot account, inbound leads and candidates flow int
 | `schedule` | `detail_schedule` (Custom Property) | Deployment dates / shift hours |
 | `notes` | `threat_parameters` (Custom Property) | Threat assessment & VIP parameters |
 | `ref_code` | `dealname` (`"TX-FPS-#### // [Client Name]"`) | Deal identifier |
-| `priority` | `priority` (`High` if `emergency`) | 45-minute response flag |
+| `priority` | `priority` (`High` if `emergency`) | Emergency flag (no callback time promised; SPEC-018) |
 
 ### 2. Tickets / Recruiting Pipeline (Officer Applicants)
 * Inbound candidate records route to HubSpot **Service / Operations Tickets**:

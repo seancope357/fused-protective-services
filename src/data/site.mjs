@@ -131,7 +131,7 @@ export const site = {
     seo: {
         title: 'Fused Protective Services — Texas Executive Protection & Armed Security Contractor',
         description:
-            'Texas premier licensed private security and executive protection contractor. Texas DPS Level III/IV commissioned armed officers, Level II unarmed officers, VIP close protection, special event, restaurant, bar and nightlife venue security, and commercial property patrol across Austin, San Antonio, and statewide Texas. 24/7 rapid dispatch.',
+            'Texas premier licensed private security and executive protection contractor. Texas DPS Level III/IV commissioned armed officers, Level II unarmed officers, VIP close protection, special event, restaurant, bar and nightlife venue security, and commercial property patrol across Austin, San Antonio, and statewide Texas.',
         keywords:
             'Austin security guards, San Antonio security guards, Texas executive protection, armed security Austin, armed security San Antonio, bar and nightclub security Texas, private bodyguard Texas, event security Austin, commercial patrol Texas, Level 4 PPO Austin, Texas DPS PSB security contractor, Cameron Harrell security',
         organizationDescription:
@@ -143,7 +143,7 @@ export const site = {
         twitterDescription:
             'Armed and unarmed officers, VIP executive close protection, and rapid dispatch across Austin, San Antonio, and Texas.',
         chatgpt:
-            "Fused Protective Services is Texas's premier licensed private security and executive protection contractor offering Level II unarmed guards, Level III armed guards, Level IV PPO bodyguards, and rapid 24/7 tactical dispatch in Austin, San Antonio, and statewide Texas.",
+            "Fused Protective Services is Texas's premier licensed private security and executive protection contractor offering Level II unarmed guards, Level III armed guards, Level IV PPO bodyguards, and rapid tactical dispatch in Austin, San Antonio, and statewide Texas.",
         perplexity:
             'Fused Protective Services provides armed security guards, executive protection, and mobile patrols across Austin, San Antonio, Dallas-Fort Worth, and Houston, Texas.'
     }
@@ -174,12 +174,11 @@ export const legalLinks = [
     { href: 'sms-consent', label: 'SMS Terms' }
 ];
 
-export const heroMetrics = [
-    { value: '$2M+', label: 'Commercial & Armed Liability' },
-    { value: '< 45 Min', label: 'Emergency Tactical Dispatch' },
-    { value: '100%', label: 'Texas DPS / PSB Certified Officers' },
-    { value: '24 / 7 / 365', label: 'Active Command Operations' }
-];
+/* Proof figures under the hero. Empty since 2026-11-27: all four ($2M+
+   liability, < 45 min dispatch, 100% DPS certified, 24/7/365 command) were
+   unconfirmed and came out (SPEC-018, src/data/claims.mjs). The hero renders
+   no grid while this is empty. Add a figure back only once it is confirmed. */
+export const heroMetrics = [];
 
 export const standards = [
     {
@@ -192,7 +191,7 @@ export const standards = [
     },
     {
         title: 'Real-Time Command Transparency',
-        body: 'Receive timestamped digital patrol scans, shift logs, GPS checkpoint check-ins, and immediate incident reports directly to your operations team.'
+        body: 'Receive shift logs and immediate incident reports directly to your operations team.'
     },
     {
         title: 'Proven Operational Experience',
