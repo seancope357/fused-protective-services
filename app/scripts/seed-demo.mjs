@@ -536,12 +536,19 @@ async function seed() {
         shiftRow(jobs.ranch, jobs.ranch.starts_at, jobs.ranch.ends_at, { officers_required: 2, armed_level: 'level-4', bill_rate_cents: rate('level-4'), pay_rate_cents: 5000 }),
         shiftRow(jobs.gala, jobs.gala.starts_at, jobs.gala.ends_at, { officers_required: 2, notes: 'Armed posts: Loading Dock C and ballroom doors.' }),
         shiftRow(jobs.gala, jobs.gala.starts_at, jobs.gala.ends_at, { officers_required: 4, armed_level: 'level-2', bill_rate_cents: rate('level-2'), pay_rate_cents: 2200, notes: 'Credential check, coat check, mezzanine, service corridor.' }),
-        shiftRow(jobs.showcase, jobs.showcase.starts_at, jobs.showcase.ends_at, { officers_required: 2 }),
+        /* No pay decided yet, so the job page shows "Pay rate not set" (SPEC-020). */
+        shiftRow(jobs.showcase, jobs.showcase.starts_at, jobs.showcase.ends_at, { officers_required: 2, pay_rate_cents: null }),
         shiftRow(jobs.cancelled, jobs.cancelled.starts_at, jobs.cancelled.ends_at, { status: 'cancelled' }),
         shiftRow(jobs.festival, jobs.festival.starts_at, jobs.festival.ends_at, { officers_required: 5, armed_level: 'mixed', status: 'completed' }),
         shiftRow(jobs.album, jobs.album.starts_at, jobs.album.ends_at, { officers_required: 2, status: 'completed' }),
         shiftRow(jobs.fireworks, jobs.fireworks.starts_at, jobs.fireworks.ends_at, { officers_required: 3, status: 'completed' })
     ], 'one-off shifts');
+
+    /* SPEC-020 — officer pay lives in the staff-only shift_pay table. The shifts
+       column is readable by clients and officers, so it is moved and cleared. */
+    const paidShifts = [...standing, ...oneOff].filter((s) => s.pay_rate_cents !== null && s.pay_rate_cents !== undefined);
+    await insert(admin, 'shift_pay', paidShifts.map((s) => ({ shift_id: s.id, pay_rate_cents: s.pay_rate_cents })), 'officer pay');
+    must(await admin.from('shifts').update({ pay_rate_cents: null }).not('pay_rate_cents', 'is', null).select('id'), 'clear the deprecated shifts.pay_rate_cents');
 
     /* SPEC-014 — assignments. A deliberate mix so Today's Short-staffed card,
        the jobs list Staffing column and the job page all have both states:

@@ -186,6 +186,16 @@ export async function listShifts(jobId: string): Promise<Shift[]> {
     return (data as Shift[]) ?? [];
 }
 
+/** Officer pay per shift (SPEC-020), from the staff-only shift_pay table. RLS
+    returns no rows to anyone but staff, so this is an empty map for them. */
+export async function listShiftPay(shiftIds: string[]): Promise<Map<string, number>> {
+    const pay = new Map<string, number>();
+    if (!shiftIds.length) return pay;
+    const { data } = await (await db()).from('shift_pay').select('shift_id, pay_rate_cents').in('shift_id', shiftIds);
+    for (const row of (data ?? []) as { shift_id: string; pay_rate_cents: number }[]) pay.set(row.shift_id, row.pay_rate_cents);
+    return pay;
+}
+
 export async function getInvoice(id: string): Promise<Invoice | null> {
     const { data } = await (await db()).from('invoices').select('*').eq('id', id).maybeSingle();
     return (data as Invoice) ?? null;

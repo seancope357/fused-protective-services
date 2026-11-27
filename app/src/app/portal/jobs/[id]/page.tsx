@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getJob, getClient, getSite, listShifts, listInvoicesForJob, listClients, listAllSites, getReviewByJob, listAssignmentsForJob, listAssignableOfficers } from '@/lib/domain/queries';
+import { getJob, getClient, getSite, listShifts, listInvoicesForJob, listClients, listAllSites, getReviewByJob, listAssignmentsForJob, listAssignableOfficers, listShiftPay } from '@/lib/domain/queries';
 import { PageHead, Badge, Money, Field, Empty, Disclosure } from '@/components/ui';
 import { DataTable, type Column } from '@/components/data-table';
 import { StatusFromSearch, type SearchStatus } from '@/components/status-from-search';
@@ -32,6 +32,8 @@ export default async function JobPage({ params, searchParams }: { params: Promis
         getClient(job.client_id), getSite(job.site_id), listShifts(id), listInvoicesForJob(id), listClients(), listAllSites(), getReviewByJob(id),
         listAssignmentsForJob(id), listAssignableOfficers()
     ]);
+    /* SPEC-020 — officer pay, from the staff-only table (never the shifts row). */
+    const payByShift = await listShiftPay(shifts.map((s) => s.id));
     /* SPEC-014 — coverage per shift, derived on every render (never stored). */
     const coverage = new Map(coverageForShifts(shifts, assignments).map((c) => [c.shift_id, c]));
     const shortNext = (s: { id: string }) => (coverage.get(s.id)?.short_by ?? 0) > 0;
@@ -69,7 +71,8 @@ export default async function JobPage({ params, searchParams }: { params: Promis
             }
         },
         { key: 'level', header: 'Level', cell: (s) => <span className="small">{armedLevels.find((l) => l.id === s.armed_level)?.label ?? s.armed_level}</span> },
-        { key: 'rate', header: 'Rate', num: true, hide: 'phone', cell: (s) => <Money cents={s.bill_rate_cents} /> },
+        { key: 'rate', header: 'Bill rate', num: true, hide: 'phone', cell: (s) => <Money cents={s.bill_rate_cents} /> },
+        { key: 'pay', header: 'Officer pay', num: true, hide: 'phone', cell: (s) => (payByShift.has(s.id) ? <Money cents={payByShift.get(s.id)!} /> : <span className="small muted">Not set</span>) },
         { key: 'status', header: 'Status', cell: (s) => <Badge status={s.status} /> },
         ...(open ? [{
             key: 'actions',
@@ -134,7 +137,8 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                                 <Field id="s_end" label="Ends"><input id="s_end" name="ends_at" type="datetime-local" defaultValue={isoToLocal(job.ends_at)} required /></Field>
                                 <Field id="s_off" label="Officers"><input id="s_off" name="officers_required" type="number" inputMode="numeric" min={1} defaultValue={shifts[0]?.officers_required ?? 2} enterKeyHint="next" /></Field>
                                 <Field id="s_lvl" label="Level"><select id="s_lvl" name="armed_level" defaultValue={shifts[0]?.armed_level ?? 'level-3'}>{armedLevels.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></Field>
-                                <Field id="s_rate" label="Rate $/hr"><input id="s_rate" name="bill_rate" type="number" inputMode="decimal" step={0.01} defaultValue={((shifts[0]?.bill_rate_cents ?? armedLevels[1].rateCents!) / 100).toFixed(2)} enterKeyHint="done" /></Field>
+                                <Field id="s_rate" label="Bill rate $/hr"><input id="s_rate" name="bill_rate" type="number" inputMode="decimal" step={0.01} defaultValue={((shifts[0]?.bill_rate_cents ?? armedLevels[1].rateCents!) / 100).toFixed(2)} enterKeyHint="next" /></Field>
+                                <Field id="s_pay" label="Officer pay $/hr" hint="What you pay each officer per hour. Staff only; used for job margin. Leave empty if not decided."><input id="s_pay" name="pay_rate" type="number" inputMode="decimal" min={0} step={0.01} aria-describedby="s_pay-hint" enterKeyHint="done" /></Field>
                                 <div className="row span-2"><button className="btn btn--ghost" type="submit">Add shift</button></div>
                             </form>
                         </Disclosure>
