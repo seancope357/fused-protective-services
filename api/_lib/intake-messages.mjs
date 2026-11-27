@@ -91,9 +91,13 @@ export function ownerAlert({ isCandidate, record, priority, persisted }) {
     return { subject, text, html };
 }
 
-/* ---------- Owner SMS (emergency only) ---------- */
+/* ---------- Owner page (emergency only) ----------
+   Sent as a Telegram push (SPEC-013). Plain text, read on a lock screen:
+   who, how to call them back, where and when, and the promise the site made.
+   It carries the visitor's name and phone because the reader has to call
+   them -- and nothing else from the form (no email, no notes). */
 
-export function ownerSms({ record, priority }) {
+export function ownerPush({ record, priority }) {
     const r = record;
     return (
         `FUSED ${priority.toUpperCase()} ${r.ref_code}: ${r.service_division} — ${r.full_name}` +

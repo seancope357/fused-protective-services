@@ -1,6 +1,6 @@
 # Progress Tracker
 
-Updated: 2026-11-26. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
+Updated: 2026-11-27. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
 
 ## Current Phase
 
@@ -14,7 +14,12 @@ Updated: 2026-11-26. This file tracks the current implementation unit; [PROGRESS
   internal files. The preview of the fix returns 404 for them and 200 for the public pages.
   Production now returns 404 for every internal path.
 - W3: SPEC-004 merged (#17). Health checks are in, with the dead-man's switch at 26 h / 50 h for the daily cron.
-- Next up is W4 (the claims guardrail). It needs Sean's call: confirm the claims or remove the copy.
+- W4 (claims guardrail) waits on Sean's call: confirm the claims or remove the copy.
+- 2026-11-27: `feat/hero-quick-request` (hero starts the request; 170/170 site tests) and
+  W5 `feat/spec-013-telegram` (owner pages over Telegram) are both committed locally.
+  **Neither is pushed:** GitHub refuses push and PR creation until the account has a
+  verified email address. W5 still needs the migration applied before the portal deploy,
+  then the bot and two variables (RUNBOOK §3t).
 
 **2026-10-20 — Public design and aerial protection release handoff.**
 Sean authorized committing and pushing the reviewed changes to GitHub `main` on 2026-10-20.

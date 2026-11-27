@@ -5,7 +5,7 @@
 // Order of operations:
 //   0. Gate      → same-origin CORS, honeypot, per-IP rate limit, duplicate window
 //   1. Persist   → Supabase REST insert (the DB trigger decides priority)
-//   2. Alert     → Resend email to dispatch; Twilio SMS when priority = emergency
+//   2. Alert     → Resend email to dispatch; Telegram push when priority = emergency
 //   3. Confirm   → Resend email to the visitor with their reference code
 //   4. Forward   → optional JSON webhook
 // Stages 1–4 are independent. The response reports each one, and the visitor
@@ -28,10 +28,10 @@ import { deployEnv, isProduction, suppressedOutsideProduction } from './_lib/env
 import { insertRow, supabaseConfigured } from './_lib/supabase.mjs';
 import { logSends } from './_lib/notify-log.mjs';
 import { sendEmail, internalSender, publicSender } from './_lib/email.mjs';
-import { sendSms, ownerSmsRecipients } from './_lib/sms.mjs';
+import { sendPush, ownerPushTargets, NO_PUSH_RECIPIENT } from './_lib/push.mjs';
 import { gate, isHoneypotTripped } from './_lib/gate.mjs';
 import { report } from './_lib/report.mjs';
-import { ownerAlert, ownerSms, clientConfirmation, responseWindow } from './_lib/intake-messages.mjs';
+import { ownerAlert, ownerPush, clientConfirmation, responseWindow } from './_lib/intake-messages.mjs';
 
 /* Reference codes: 6 chars from an alphabet without 0/O/1/I. The DB enforces
    UNIQUE(ref_code); 32^6 ≈ 1e9 codes makes a collision a non-event. */
@@ -131,9 +131,14 @@ async function persist(table, record) {
     }
 }
 
-/* ---------- Stage 2: owner alert (email, plus SMS on emergency) ---------- */
+/* ---------- Stage 2: owner alert (email, plus a Telegram push on emergency) ----------
+   The emergency page is the business paging itself, so it goes over Telegram
+   (free, no carrier registration) rather than SMS, which needs A2P 10DLC.
+   SPEC-013. A page that cannot be sent -- no bot token, no chat id -- is a
+   reported skip, `no_telegram_recipient`, never a silent `false`. */
 async function alertOwner(ctx) {
-    if (!isProduction()) return { email: suppressedOutsideProduction(), sms: suppressedOutsideProduction() };
+    const emergency = !ctx.isCandidate && ctx.priority === 'emergency';
+    if (!isProduction()) return { email: suppressedOutsideProduction(), push: emergency ? suppressedOutsideProduction() : { configured: false, ok: false } };
     const to = (process.env.DISPATCH_ALERT_TO || '').split(',').map((s) => s.trim()).filter(Boolean);
     const { subject, text: plain, html } = ownerAlert(ctx);
     const email = await sendEmail({
@@ -145,19 +150,22 @@ async function alertOwner(ctx) {
         replyTo: ctx.record.email || undefined
     });
 
-    let sms = { configured: false, ok: false };
-    if (!ctx.isCandidate && ctx.priority === 'emergency') {
-        const recipients = ownerSmsRecipients();
-        if (recipients.length) {
-            const body = ownerSms(ctx);
-            const results = await Promise.all(recipients.map((to) => sendSms({ to, body })));
-            sms = {
+    let push = { configured: false, ok: false };
+    if (emergency) {
+        const recipients = ownerPushTargets();
+        if (!recipients.length) {
+            push = { configured: false, ok: false, skipped: NO_PUSH_RECIPIENT };
+        } else {
+            const body = ownerPush(ctx);
+            const results = await Promise.all(recipients.map((to) => sendPush({ to, body })));
+            push = {
                 configured: results.some((r) => r.configured),
-                ok: results.some((r) => r.ok)
+                ok: results.some((r) => r.ok),
+                ...(results.some((r) => r.ok) ? {} : { error: results.find((r) => r.error)?.error })
             };
         }
     }
-    return { email, sms };
+    return { email, push };
 }
 
 /* ---------- Stage 3: visitor confirmation ---------- */
@@ -268,7 +276,7 @@ export default async function handler(req, res) {
 
     /* A lead counts as delivered when it reached storage or the owner. The
        visitor's own confirmation is reported but is not a delivery path. */
-    const deliveryStages = [stored, owner.email, owner.sms, forwarded];
+    const deliveryStages = [stored, owner.email, owner.push, forwarded];
     const anyConfigured = deliveryStages.some((s) => s.configured);
     const anyDelivered = deliveryStages.some((s) => s.ok);
 
@@ -285,7 +293,7 @@ export default async function handler(req, res) {
             context: {
                 refCode: record.ref_code,
                 type: isCandidate ? 'candidate' : 'quote',
-                configured: { persisted: stored.configured, email: owner.email.configured, sms: owner.sms.configured, webhook: forwarded.configured }
+                configured: { persisted: stored.configured, email: owner.email.configured, push: owner.push.configured, webhook: forwarded.configured }
             }
         });
         return res.status(503).json({
@@ -303,7 +311,7 @@ export default async function handler(req, res) {
        when every stage was genuinely tried — which is the usual production
        response. */
     const skipped = {};
-    for (const [stage, outcome] of [['alerted', owner.email], ['smsAlerted', owner.sms], ['confirmed', confirmed], ['forwarded', forwarded]]) {
+    for (const [stage, outcome] of [['alerted', owner.email], ['pushAlerted', owner.push], ['confirmed', confirmed], ['forwarded', forwarded]]) {
         if (!outcome.ok && outcome.skipped) skipped[stage] = outcome.skipped;
     }
 
@@ -316,7 +324,7 @@ export default async function handler(req, res) {
         delivery: {
             persisted: stored.ok,
             alerted: owner.email.ok,
-            smsAlerted: owner.sms.ok,
+            pushAlerted: owner.push.ok,
             confirmed: confirmed.ok,
             forwarded: forwarded.ok,
             ...(Object.keys(skipped).length ? { skipped } : {})

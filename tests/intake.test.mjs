@@ -18,6 +18,8 @@ const CLEAR = {
     TWILIO_AUTH_TOKEN: undefined,
     TWILIO_FROM: undefined,
     DISPATCH_ALERT_SMS_TO: undefined,
+    TELEGRAM_BOT_TOKEN: undefined,
+    TELEGRAM_ALERT_CHAT_IDS: undefined,
     DISPATCH_ALERT_WEBHOOK: undefined,
     HUBSPOT_WEBHOOK_URL: undefined,
     /* Every test below that does not say otherwise is the production
@@ -162,7 +164,9 @@ test('honeypot filled → plausible 200 and nothing sent anywhere (also the SPEC
         TWILIO_ACCOUNT_SID: 'AC123',
         TWILIO_AUTH_TOKEN: 'tok',
         TWILIO_FROM: '+15120000000',
-        DISPATCH_ALERT_SMS_TO: '+15121111111'
+        DISPATCH_ALERT_SMS_TO: '+15121111111',
+        TELEGRAM_BOT_TOKEN: '123:honeypot',
+        TELEGRAM_ALERT_CHAT_IDS: '111111'
     });
     const f = stubFetch(() => ({ status: 200, json: { id: 'x' } }));
     const res = makeRes();
@@ -179,7 +183,7 @@ test('honeypot filled → plausible 200 and nothing sent anywhere (also the SPEC
         `a tripped honeypot made outbound calls: ${f.calls.map((c) => c.url).join(', ')}`);
 });
 
-test('full chain: persist, owner email, emergency SMS, client confirmation', async () => {
+test('full chain: persist, owner email, emergency Telegram page, client confirmation', async () => {
     const e = withEnv({
         SUPABASE_URL: 'https://db.example',
         SUPABASE_SERVICE_ROLE_KEY: 'service',
@@ -189,7 +193,9 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
         TWILIO_ACCOUNT_SID: 'AC123',
         TWILIO_AUTH_TOKEN: 'tok',
         TWILIO_FROM: '+15120000000',
-        DISPATCH_ALERT_SMS_TO: '+15121111111'
+        DISPATCH_ALERT_SMS_TO: '+15121111111',
+        TELEGRAM_BOT_TOKEN: '123:sentineltelegramtoken',
+        TELEGRAM_ALERT_CHAT_IDS: '111111, 222222'
     });
     const f = stubFetch((url, init) => {
         if (url.endsWith('/rest/v1/rpc/intake_gate')) return { json: { allowed: true, retry_after: null, duplicate_of: null } };
@@ -198,7 +204,8 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
             return { status: 201, json: [{ ...record, priority: 'emergency' }] };
         }
         if (url === 'https://api.resend.com/emails') return { json: { id: 'email_1' } };
-        if (url.includes('api.twilio.com')) return { status: 201, json: { sid: 'SM1' } };
+        if (url.startsWith('https://api.telegram.org/')) return { json: { ok: true, result: { message_id: 7 } } };
+        if (url.endsWith('/rest/v1/notifications')) return { status: 201, json: [{}] };
         return null;
     });
     const res = makeRes();
@@ -208,7 +215,7 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.priority, 'emergency');
     assert.deepEqual(res.body.delivery, {
-        persisted: true, alerted: true, smsAlerted: true, confirmed: true, forwarded: false
+        persisted: true, alerted: true, pushAlerted: true, confirmed: true, forwarded: false
     });
     assert.equal(res.body.environment, undefined, 'production responses carry no environment marker');
     assert.match(res.body.message, /confirmation email is on its way/);
@@ -224,10 +231,81 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
     assert.match(clientMail.subject, new RegExp(res.body.refCode));
     assert.match(clientMail.text, /\(512\) 555-0199/, 'client confirmation carries the dispatch line from site.mjs');
 
-    const sms = f.calls.find((c) => c.url.includes('api.twilio.com'));
-    const params = new URLSearchParams(sms.init.body);
-    assert.equal(params.get('To'), '+15121111111');
-    assert.match(params.get('Body'), /EMERGENCY/);
+    /* The owner page goes to every chat id over Telegram, and no longer by
+       SMS: Twilio is fully configured above and must still not be called. */
+    assert.equal(f.calls.filter((c) => c.url.includes('api.twilio.com')).length, 0, 'the owner page no longer goes by SMS');
+    const pages = f.calls.filter((c) => c.url.startsWith('https://api.telegram.org/')).map((c) => JSON.parse(c.init.body));
+    assert.deepEqual(pages.map((p) => p.chat_id).sort(), ['111111', '222222']);
+    assert.match(pages[0].text, /EMERGENCY/);
+    assert.match(pages[0].text, /\+15125550100/, 'the page carries the number to call back');
+    assert.equal(pages[0].parse_mode, undefined, 'plain text: no parse mode');
+
+    const logged = f.calls.filter((c) => c.url.endsWith('/rest/v1/notifications')).map((c) => JSON.parse(c.init.body));
+    const pushRows = logged.filter((r) => r.channel === 'push');
+    assert.equal(pushRows.length, 2);
+    assert.ok(pushRows.every((r) => r.provider === 'telegram' && r.status === 'sent'));
+});
+
+test('emergency with no Telegram configured: the page is a reported skip, never a silent false', async () => {
+    const e = withEnv({
+        SUPABASE_URL: 'https://db.example',
+        SUPABASE_SERVICE_ROLE_KEY: 'service',
+        RESEND_API_KEY: 'k',
+        DISPATCH_ALERT_TO: 'owner@example.com',
+        DISPATCH_ALERT_FROM: 'Fused Dispatch <dispatch@fusedprotectiveservices.com>',
+        /* A chat id with no token pages nobody: it must read as a skip. */
+        TELEGRAM_ALERT_CHAT_IDS: '111111'
+    });
+    const f = stubFetch((url, init) => {
+        if (url.endsWith('/rest/v1/rpc/intake_gate')) return { json: { allowed: true, retry_after: null, duplicate_of: null } };
+        if (url.endsWith('/rest/v1/client_quotes')) return { status: 201, json: [{ ...JSON.parse(init.body), priority: 'emergency' }] };
+        if (url === 'https://api.resend.com/emails') return { json: { id: 'email_1' } };
+        if (url.endsWith('/rest/v1/notifications')) return { status: 201, json: [{}] };
+        return null;
+    });
+    const res = makeRes();
+    await handler(makeReq({ body: quote({ formDivision: 'Emergency Tactical Dispatch' }) }), res);
+    f.restore(); e.restore();
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.delivery.pushAlerted, false);
+    assert.deepEqual(res.body.delivery.skipped, { pushAlerted: 'no_telegram_recipient' });
+    assert.equal(f.calls.filter((c) => c.url.includes('api.telegram.org')).length, 0);
+
+    const row = f.calls.filter((c) => c.url.endsWith('/rest/v1/notifications'))
+        .map((c) => JSON.parse(c.init.body)).find((r) => r.channel === 'push');
+    assert.deepEqual(
+        { recipient: row.recipient, status: row.status, error: row.error, provider: row.provider },
+        { recipient: '(none)', status: 'skipped', error: 'no_telegram_recipient', provider: 'telegram' }
+    );
+});
+
+test('a non-emergency lead pages nobody and logs no push row', async () => {
+    const e = withEnv({
+        SUPABASE_URL: 'https://db.example',
+        SUPABASE_SERVICE_ROLE_KEY: 'service',
+        RESEND_API_KEY: 'k',
+        DISPATCH_ALERT_TO: 'owner@example.com',
+        DISPATCH_ALERT_FROM: 'Fused Dispatch <dispatch@fusedprotectiveservices.com>',
+        TELEGRAM_BOT_TOKEN: '123:sentineltelegramtoken',
+        TELEGRAM_ALERT_CHAT_IDS: '111111'
+    });
+    const f = stubFetch((url, init) => {
+        if (url.endsWith('/rest/v1/rpc/intake_gate')) return { json: { allowed: true, retry_after: null, duplicate_of: null } };
+        if (url.endsWith('/rest/v1/client_quotes')) return { status: 201, json: [{ ...JSON.parse(init.body), priority: 'standard' }] };
+        if (url === 'https://api.resend.com/emails') return { json: { id: 'email_1' } };
+        if (url.endsWith('/rest/v1/notifications')) return { status: 201, json: [{}] };
+        return null;
+    });
+    const res = makeRes();
+    await handler(makeReq({ body: quote() }), res);
+    f.restore(); e.restore();
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.delivery.skipped, undefined);
+    assert.equal(f.calls.filter((c) => c.url.includes('api.telegram.org')).length, 0);
+    const channels = f.calls.filter((c) => c.url.endsWith('/rest/v1/notifications')).map((c) => JSON.parse(c.init.body).channel);
+    assert.equal(channels.includes('push'), false);
 });
 
 test('client confirmation is skipped, and reported, when no verified sender exists', async () => {
@@ -285,6 +363,8 @@ const FULLY_CONFIGURED = {
     TWILIO_AUTH_TOKEN: 'tok',
     TWILIO_FROM: '+15120000000',
     DISPATCH_ALERT_SMS_TO: '+15121111111',
+    TELEGRAM_BOT_TOKEN: '123:sentineltelegramtoken',
+    TELEGRAM_ALERT_CHAT_IDS: '111111',
     DISPATCH_ALERT_WEBHOOK: 'https://hooks.example/intake'
 };
 
@@ -308,12 +388,12 @@ test('preview: the row persists labelled, and every send is suppressed and repor
     assert.deepEqual(res.body.delivery, {
         persisted: true,
         alerted: false,
-        smsAlerted: false,
+        pushAlerted: false,
         confirmed: false,
         forwarded: false,
         skipped: {
             alerted: 'non_production_env',
-            smsAlerted: 'non_production_env',
+            pushAlerted: 'non_production_env',
             confirmed: 'non_production_env',
             forwarded: 'non_production_env'
         }
@@ -323,7 +403,7 @@ test('preview: the row persists labelled, and every send is suppressed and repor
     assert.equal(inserted.source_env, 'preview');
 
     /* The whole point: no email, no SMS, no webhook, from anywhere. */
-    for (const host of ['api.resend.com', 'api.twilio.com', 'hooks.example']) {
+    for (const host of ['api.resend.com', 'api.twilio.com', 'api.telegram.org', 'hooks.example']) {
         assert.equal(f.calls.filter((c) => c.url.includes(host)).length, 0, host);
     }
     for (const call of f.calls) assert.ok(call.url.startsWith('https://db.example/'), `unexpected call to ${call.url}`);

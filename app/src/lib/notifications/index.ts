@@ -1,23 +1,26 @@
 import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { sendEmail, sendSms, publicSender, internalSender, ownerSmsRecipients } from '@/lib/transports';
+import { sendEmail, sendSms, sendPush, publicSender, internalSender, ownerSmsRecipients, ownerPushTargets } from '@/lib/transports';
 import { logNotification } from './log';
 import { dispatchWith, type EngineDeps, type DispatchOptions } from './engine';
 import type { Ctx } from './templates';
 
 /* Production wiring of the engine: real transports, real log, owner contacts
    from settings with the environment as fallback, STOP list from Postgres. */
-export async function ownerContacts(): Promise<{ emails: string[]; phones: string[] }> {
+export async function ownerContacts(): Promise<{ emails: string[]; phones: string[]; chats: string[] }> {
     const { data } = await supabaseAdmin().from('settings').select('key, value').in('key', ['owner_email', 'owner_phone']);
     const get = (k: string) => data?.find((r) => r.key === k)?.value as string | undefined;
     const emails = (get('owner_email') || process.env.DISPATCH_ALERT_TO || '').split(',').map((s) => s.trim()).filter(Boolean);
     const phones = get('owner_phone') ? [get('owner_phone')!] : ownerSmsRecipients();
-    return { emails, phones };
+    /* Chat ids come from the environment only: they are paired with the bot
+       token, and a chat id the token cannot reach pages nobody. */
+    return { emails, phones, chats: ownerPushTargets() };
 }
 
 const deps: EngineDeps = {
     sendEmail: (m) => sendEmail(m),
     sendSms: (m) => sendSms(m),
+    sendPush: (m) => sendPush(m),
     publicSender,
     internalSender,
     ownerContacts,

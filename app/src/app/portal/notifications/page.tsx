@@ -10,10 +10,12 @@ export const dynamic = 'force-dynamic';
    subject, or for a text message (which has none) what kind of message it was.
    Recipients and provider errors are unbroken strings — an address, a JSON
    error — and must break anywhere rather than widen the page. */
+const CHANNEL_LABEL: Record<NotificationRow['channel'], string> = { email: 'Email', sms: 'Text', push: 'Telegram' };
+
 const columns: Column<NotificationRow>[] = [
     { key: 'when', header: 'When', cell: (n) => <span className="mono small">{fmtDateTime(n.created_at)}</span> },
     { key: 'trigger', header: 'Trigger', hide: 'phone', cell: (n) => <span className="mono small wrap-anywhere">{n.trigger}</span> },
-    { key: 'channel', header: 'Channel', cell: (n) => (n.channel === 'sms' ? 'Text' : 'Email') },
+    { key: 'channel', header: 'Channel', cell: (n) => CHANNEL_LABEL[n.channel] },
     {
         key: 'to',
         header: 'To',
@@ -23,7 +25,7 @@ const columns: Column<NotificationRow>[] = [
         key: 'subject',
         header: 'Subject',
         primary: true,
-        cell: (n) => <span className="wrap-anywhere">{n.subject ?? <span className="muted">{n.channel === 'sms' ? 'Text message' : 'No subject'}</span>}</span>
+        cell: (n) => <span className="wrap-anywhere">{n.subject ?? <span className="muted">{n.channel === 'email' ? 'No subject' : `${CHANNEL_LABEL[n.channel]} message`}</span>}</span>
     },
     {
         key: 'outcome',

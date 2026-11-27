@@ -15,7 +15,7 @@ import { site, divisionByQuoteValue, positionTitle, vettingStageById, vettingSta
 import type { Candidate, Client, Invoice, Job, Lead, Proposal, Quote, Review, Site, Payment } from '@/lib/db/types';
 
 export type Audience = 'owner' | 'client';
-export type Channel = 'email' | 'sms';
+export type Channel = 'email' | 'sms' | 'push';
 
 export type EmailMessage = { subject: string; text: string; html: string };
 
@@ -44,6 +44,9 @@ export type Rule = {
     when?: (ctx: Ctx) => boolean;
     email?: (ctx: Ctx) => EmailMessage;
     sms?: (ctx: Ctx) => string;
+    /** Owner page over Telegram (SPEC-013). Plain text: no parse mode is set,
+        so a name with an underscore or apostrophe cannot break the send. */
+    push?: (ctx: Ctx) => string;
 };
 
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -110,8 +113,10 @@ export const rules: Rule[] = [
     {
         trigger: 'lead_unanswered_2h',
         audience: 'owner',
-        channels: ['sms'],
-        sms: ({ lead, link }) => `FUSED: lead ${lead!.ref_code} (${lead!.full_name}, ${divisionName(lead!.service_division)}) has had no response for 2 hours. ${lead!.phone}. ${link ?? ''}`.trim()
+        /* Owner page over Telegram (SPEC-013), not SMS: texting yourself needs no
+           10DLC, and this alert had never once been delivered over Twilio. */
+        channels: ['push'],
+        push: ({ lead, link }) => `FUSED: lead ${lead!.ref_code} (${lead!.full_name}, ${divisionName(lead!.service_division)}) has had no response for 2 hours. ${lead!.phone}. ${link ?? ''}`.trim()
     },
 
     /* ---- Candidates (SPEC-010) ----
@@ -191,7 +196,7 @@ export const rules: Rule[] = [
     {
         trigger: 'proposal_accepted',
         audience: 'owner',
-        channels: ['email', 'sms'],
+        channels: ['email', 'push'],
         email: ({ client, proposal, quote, link }) =>
             email(
                 `✅ Proposal accepted — ${quote!.quote_number} — ${client!.name}`,
@@ -206,7 +211,7 @@ export const rules: Rule[] = [
                 [],
                 link ? { href: link, label: 'Open the job' } : undefined
             ),
-        sms: ({ client, quote }) => `FUSED: ${client!.name} accepted ${quote!.quote_number} (${formatMoney(quote!.total_cents)}). Job created.`
+        push: ({ client, quote }) => `FUSED: ${client!.name} accepted ${quote!.quote_number} (${formatMoney(quote!.total_cents)}). Job created.`
     },
     {
         trigger: 'proposal_accepted_copy',

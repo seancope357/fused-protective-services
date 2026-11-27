@@ -2,11 +2,13 @@
 **Gate:** GO_LIVE.md → B3 · **Surface:** both (api/ + portal + migration)
 **Size:** M · **Depends on:** — · **Human blocker:** a bot token + chat ids (2 min in the Telegram app)
 
-> ## ⏸ PARKED 2026-10-07 — resume from branch `feat/telegram-owner-alerts`
+> ## ◐ RESUMED 2026-11-27 as worksheet step W5: code done on `feat/spec-013-telegram`
 >
-> Sean's call: camp this and come back to it. The branch holds a **WIP commit that does
-> not typecheck** (deliberately committed that way so nothing was lost — see *Where it
-> stopped*). `main` is clean and green; nothing here is on `main`.
+> The parked WIP commit was carried onto a fresh branch from `main` and the wiring
+> finished. Typecheck, unit and DB tests are green; see *Where it stopped* for what
+> changed from the original plan. Still open, all human or deploy steps: apply the
+> migration **before** the portal deploy, create the bot, set the two variables on both
+> projects (RUNBOOK §3t), and confirm Cameron's phone lets Telegram through Do Not Disturb.
 >
 > Decision already made: **Telegram**, chosen over ntfy.sh, Pushover and
 > email-to-SMS carrier gateways. Do not re-litigate the channel without new information.
@@ -118,18 +120,24 @@ Three deliberate choices:
 
 ## Where it stopped
 
-Exactly one thing is broken, and it is mechanical: `Channel` in `templates.ts` now
-includes `'push'`, but `LogInput` in `log.ts` still declares `channel: 'email' \| 'sms'`,
-so `tsc` fails with:
+**Finished 2026-11-27.** The parked branch failed typecheck on `LogInput.channel`. The
+resume fixed that and completed every row of the Files table. Three things differ from
+the original design, on purpose:
 
-```
-Type 'Channel' is not assignable to type '"email" | "sms"'.
-  Type '"push"' is not assignable to type '"email" | "sms"'.
-```
+1. **No `push` → `sms` fallback.** The two owner rules carry a `push:` template and have
+   no `sms:` one. A fallback with no caller is dead code that reads as if owner SMS
+   still existed.
+2. **One skip reason, `no_telegram_recipient`, everywhere.** `ownerPushTargets()` returns
+   no chat ids unless the token is also set, so a missing token and a missing chat id
+   both log the same reason, in intake and in the portal engine. Neither one can page
+   anybody.
+3. **The intake response field is `pushAlerted`, not `smsAlerted`.** No browser code
+   read the old field.
 
-Resume by widening `LogInput.channel` to `Channel` and working down the Files table.
-`app/tests` were green (204 passed) even while typecheck failed, because no rule routes
-to `push` yet — so **do not take a green test run as evidence**; run `pnpm typecheck`.
+Also added: `configured.telegram` on both `/api/health` endpoints (token **and** chat
+ids), a Telegram row and a channel label in the portal, and a Telegram stop switch in
+`docs/INCIDENT.md`. The network-error log line prints only the error name and code,
+because a fetch error's message can carry the URL, and the URL carries the token.
 
 ## Open decisions
 

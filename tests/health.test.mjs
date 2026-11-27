@@ -30,6 +30,8 @@ const SECRETS = {
     TWILIO_ACCOUNT_SID: 'ACsentineltwiliosid4e7b',
     TWILIO_AUTH_TOKEN: 'sentineltwilioauthtoken2a6f',
     TWILIO_FROM: '+15125550143',
+    TELEGRAM_BOT_TOKEN: '987654:sentineltelegramtoken5b8e',
+    TELEGRAM_ALERT_CHAT_IDS: '-100sentinelchat77',
     DISPATCH_ALERT_FROM: 'Fused Dispatch <dispatch@fusedprotectiveservices.com>',
     DISPATCH_ALERT_TO: 'sentinel-ops@fusedprotectiveservices.com',
     DISPATCH_ALERT_WEBHOOK: 'https://sentinel-webhook.example.com/hook/9f2',
@@ -102,6 +104,7 @@ test('configured reports booleans only — never a value, a prefix or a length',
     /* With every key seeded above, each integration reads as configured. */
     assert.equal(res.body.configured.resend, true);
     assert.equal(res.body.configured.twilio, true);
+    assert.equal(res.body.configured.telegram, true);
     assert.equal(res.body.configured.webhook, true);
     assert.equal(res.body.configured.ops_alerts, true);
 });
@@ -109,11 +112,13 @@ test('configured reports booleans only — never a value, a prefix or a length',
 test('a half-configured integration reads false, not true', async () => {
     /* A key without a verified sender cannot send to anyone. Reporting `true`
        there would say the launch blocker is cleared when it is not. */
-    const partial = withEnv({ DISPATCH_ALERT_FROM: undefined, TWILIO_AUTH_TOKEN: undefined });
+    const partial = withEnv({ DISPATCH_ALERT_FROM: undefined, TWILIO_AUTH_TOKEN: undefined, TELEGRAM_ALERT_CHAT_IDS: undefined });
     try {
         const res = await call({ status: 200 });
         assert.equal(res.body.configured.resend, false);
         assert.equal(res.body.configured.twilio, false);
+        /* A bot token with no chat id pages nobody. */
+        assert.equal(res.body.configured.telegram, false);
     } finally {
         partial.restore();
     }
