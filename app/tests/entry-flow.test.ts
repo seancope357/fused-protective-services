@@ -8,6 +8,12 @@
    the email to a new password — with two-factor in between.
 
    GATING. Skips unless ENTRY_PORTAL_URL is set (as a11y/responsive do).
+     Two environment requirements, both learned the hard way:
+       - Use 127.0.0.1, not localhost. The local auth server only accepts
+         redirects to its own site_url host; otherwise recovery links fall
+         back to http://127.0.0.1:3000 and the browser gets a refused connection.
+       - Start the portal with DISPATCH_ALERT_FROM set (production has it). Without
+         it, every magic-link request answers "Sign-in email is not configured".
      ENTRY_PORTAL_URL   portal origin, e.g. http://127.0.0.1:3130, started
                         with DISPATCH_ALERT_FROM set to any non-resend.dev
                         sender (no RESEND_API_KEY needed: the magic-link check
