@@ -6,11 +6,14 @@ import { html } from '../lib/html.mjs';
 import { site, navItems, legalLinks, portalUrl } from '../data/site.mjs';
 import { callLink, placeholderFlag } from './partials.mjs';
 
-export const dispatchBar = () => html`
+/* `quote` adds a second, primary action that opens the guided request form.
+   Only the home page passes it: a careers visitor is not a buyer. */
+export const dispatchBar = ({ quote } = {}) => html`
     <div class="floating-dispatch-bar">
         <div class="pulse-dot" aria-hidden="true"></div>
         <span class="dispatch-label">DISPATCH</span>
-        ${callLink({ className: 'btn-quick-call', label: `Call ${site.phone.display}` })}
+        ${callLink({ className: 'btn-quick-call', label: `Call ${site.phone.display}` })}${quote ? html`
+        <a href="${quote}" class="btn-quick-quote">Get a quote</a>` : ''}
     </div>`;
 
 export const footer = (isCareers = false) => html`

@@ -5,7 +5,7 @@
 // Order of operations:
 //   0. Gate      → same-origin CORS, honeypot, per-IP rate limit, duplicate window
 //   1. Persist   → Supabase REST insert (the DB trigger decides priority)
-//   2. Alert     → Resend email to dispatch; Twilio SMS when priority = emergency
+//   2. Alert     → Resend email to dispatch; Telegram push when priority = emergency
 //   3. Confirm   → Resend email to the visitor with their reference code
 //   4. Forward   → optional JSON webhook
 // Stages 1–4 are independent. The response reports each one, and the visitor
@@ -23,15 +23,17 @@
 // ==============================================================================
 
 import { randomBytes } from 'node:crypto';
+import { triagePriority } from '../src/data/intake.mjs';
 import { cors, parseBody, clientIp, text } from './_lib/http.mjs';
 import { deployEnv, isProduction, suppressedOutsideProduction } from './_lib/env.mjs';
-import { insertRow, supabaseConfigured } from './_lib/supabase.mjs';
+import { insertRow, selectRows, supabaseConfigured } from './_lib/supabase.mjs';
 import { logSends } from './_lib/notify-log.mjs';
 import { sendEmail, internalSender, publicSender } from './_lib/email.mjs';
-import { sendSms, ownerSmsRecipients } from './_lib/sms.mjs';
-import { gate, isHoneypotTripped } from './_lib/gate.mjs';
+import { sendPush, ownerPushTargets, NO_PUSH_RECIPIENT } from './_lib/push.mjs';
+import { gate, isHoneypotTripped, LIMITS } from './_lib/gate.mjs';
+import { site } from '../src/data/site.mjs';
 import { report } from './_lib/report.mjs';
-import { ownerAlert, ownerSms, clientConfirmation, responseWindow, dangerNow } from './_lib/intake-messages.mjs';
+import { ownerAlert, ownerPush, clientConfirmation, responseWindow, dangerNow } from './_lib/intake-messages.mjs';
 
 /* Reference codes: 6 chars from an alphabet without 0/O/1/I. The DB enforces
    UNIQUE(ref_code); 32^6 ≈ 1e9 codes makes a collision a non-event. */
@@ -42,15 +44,8 @@ function makeRefCode(prefix) {
     return `${prefix}-${code}`;
 }
 
-/* Mirrors the trg_triage_quote trigger so the alert is right even when the
-   database write fails. When the row does persist, the DB's answer wins. */
-function triagePriority(quote) {
-    const division = quote.service_division;
-    const notes = quote.notes || '';
-    if (/emergency|tactical dispatch|level iv ppo/i.test(division)) return 'emergency';
-    if (/urgent|threat|immediate/i.test(notes)) return 'priority';
-    return 'standard';
-}
+/* triagePriority mirrors the trg_triage_quote trigger so the alert is right
+   even when the database write fails. When the row persists, the DB wins. */
 
 function normalise(body) {
     const isCandidate = Boolean(body.appPosition || body.positionId || body.type === 'candidate');
@@ -131,9 +126,14 @@ async function persist(table, record) {
     }
 }
 
-/* ---------- Stage 2: owner alert (email, plus SMS on emergency) ---------- */
+/* ---------- Stage 2: owner alert (email, plus a Telegram push on emergency) ----------
+   The emergency page is the business paging itself, so it goes over Telegram
+   (free, no carrier registration) rather than SMS, which needs A2P 10DLC.
+   SPEC-013. A page that cannot be sent -- no bot token, no chat id -- is a
+   reported skip, `no_telegram_recipient`, never a silent `false`. */
 async function alertOwner(ctx) {
-    if (!isProduction()) return { email: suppressedOutsideProduction(), sms: suppressedOutsideProduction() };
+    const emergency = !ctx.isCandidate && ctx.priority === 'emergency';
+    if (!isProduction()) return { email: suppressedOutsideProduction(), push: emergency ? suppressedOutsideProduction() : { configured: false, ok: false } };
     const to = (process.env.DISPATCH_ALERT_TO || '').split(',').map((s) => s.trim()).filter(Boolean);
     const { subject, text: plain, html } = ownerAlert(ctx);
     const email = await sendEmail({
@@ -145,19 +145,22 @@ async function alertOwner(ctx) {
         replyTo: ctx.record.email || undefined
     });
 
-    let sms = { configured: false, ok: false };
-    if (!ctx.isCandidate && ctx.priority === 'emergency') {
-        const recipients = ownerSmsRecipients();
-        if (recipients.length) {
-            const body = ownerSms(ctx);
-            const results = await Promise.all(recipients.map((to) => sendSms({ to, body })));
-            sms = {
+    let push = { configured: false, ok: false };
+    if (emergency) {
+        const recipients = ownerPushTargets();
+        if (!recipients.length) {
+            push = { configured: false, ok: false, skipped: NO_PUSH_RECIPIENT };
+        } else {
+            const body = ownerPush(ctx);
+            const results = await Promise.all(recipients.map((to) => sendPush({ to, body })));
+            push = {
                 configured: results.some((r) => r.configured),
-                ok: results.some((r) => r.ok)
+                ok: results.some((r) => r.ok),
+                ...(results.some((r) => r.ok) ? {} : { error: results.find((r) => r.error)?.error })
             };
         }
     }
-    return { email, sms };
+    return { email, push };
 }
 
 /* ---------- Stage 3: visitor confirmation ---------- */
@@ -228,24 +231,42 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, refCode: record.ref_code, message: 'Request received.' });
     }
 
+    const emergency = !isCandidate && triagePriority(record) === 'emergency';
+    const safety = emergency ? `${dangerNow()} ` : '';
+    const dispatch = emergency ? '' : ` Call dispatch now at ${site.phone.display} for help.`;
+    const retryTime = `${LIMITS.dedupeSeconds / 60} minutes after the original attempt`;
     const verdict = await gate({ ip: clientIp(req), record });
     if (!verdict.allowed) {
-        res.setHeader('Retry-After', String(verdict.retryAfter || 60));
+        const seconds = verdict.retryAfter || LIMITS.windowSeconds;
+        res.setHeader('Retry-After', String(seconds));
         return res.status(429).json({
             ok: false,
             error: 'rate_limited',
-            message: 'Too many submissions from this connection. Please wait a few minutes, or call dispatch directly.'
+            message: `${safety}Too many submissions from this connection. Try again in ${seconds} seconds.${dispatch}`
         });
     }
     if (verdict.duplicateOf) {
-        /* Already received and already alerted: repeat the original reference
-           rather than minting a second lead for the same request. */
+        // The gate reserves before persistence. A repeat never sends again;
+        // only an existing row in this environment justifies an on-file receipt.
+        let verified = false;
+        if (supabaseConfigured()) {
+            const query = new URLSearchParams({ select: 'ref_code', ref_code: `eq.${verdict.duplicateOf}`,
+                source_env: `eq.${record.source_env}`, limit: '1' });
+            try {
+                const result = await selectRows(table, query);
+                verified = result.ok && result.rows[0]?.ref_code === verdict.duplicateOf;
+            } catch { /* A failed lookup leaves delivery unknown. */ }
+        }
+        if (!verified) {
+            return res.status(503).json({ ok: false, error: 'delivery_unconfirmed',
+                message: `${safety}We cannot confirm the earlier submission. If the form showed you a receipt, keep it; do not resubmit. Otherwise, try the form again ${retryTime}.${dispatch}` });
+        }
         return res.status(200).json({
             ok: true,
             type: isCandidate ? 'candidate' : 'quote',
             refCode: verdict.duplicateOf,
             duplicate: true,
-            message: `We already have this request on file — your reference is ${verdict.duplicateOf}. No need to resubmit.`
+            message: `${safety}We already have this request on file — your reference is ${verdict.duplicateOf}. No need to resubmit.`
         });
     }
 
@@ -271,7 +292,7 @@ export default async function handler(req, res) {
 
     /* A lead counts as delivered when it reached storage or the owner. The
        visitor's own confirmation is reported but is not a delivery path. */
-    const deliveryStages = [stored, owner.email, owner.sms, forwarded];
+    const deliveryStages = [stored, owner.email, owner.push, forwarded];
     const anyConfigured = deliveryStages.some((s) => s.configured);
     const anyDelivered = deliveryStages.some((s) => s.ok);
 
@@ -288,14 +309,14 @@ export default async function handler(req, res) {
             context: {
                 refCode: record.ref_code,
                 type: isCandidate ? 'candidate' : 'quote',
-                configured: { persisted: stored.configured, email: owner.email.configured, sms: owner.sms.configured, webhook: forwarded.configured }
+                configured: { persisted: stored.configured, email: owner.email.configured, push: owner.push.configured, webhook: forwarded.configured }
             }
         });
+        res.setHeader('Retry-After', String(LIMITS.dedupeSeconds));
         return res.status(503).json({
             ok: false,
-            refCode: record.ref_code,
             error: 'not_delivered',
-            message: 'We could not transmit your request. Please call our dispatch line directly.'
+            message: `${safety}We could not confirm delivery of your request. Try the form again ${retryTime}.${dispatch}`
         });
     }
 
@@ -306,7 +327,7 @@ export default async function handler(req, res) {
        when every stage was genuinely tried — which is the usual production
        response. */
     const skipped = {};
-    for (const [stage, outcome] of [['alerted', owner.email], ['smsAlerted', owner.sms], ['confirmed', confirmed], ['forwarded', forwarded]]) {
+    for (const [stage, outcome] of [['alerted', owner.email], ['pushAlerted', owner.push], ['confirmed', confirmed], ['forwarded', forwarded]]) {
         if (!outcome.ok && outcome.skipped) skipped[stage] = outcome.skipped;
     }
 
@@ -319,7 +340,7 @@ export default async function handler(req, res) {
         delivery: {
             persisted: stored.ok,
             alerted: owner.email.ok,
-            smsAlerted: owner.sms.ok,
+            pushAlerted: owner.push.ok,
             confirmed: confirmed.ok,
             forwarded: forwarded.ok,
             ...(Object.keys(skipped).length ? { skipped } : {})

@@ -5,6 +5,7 @@
 // ==============================================================================
 
 import { site } from '../../src/data/site.mjs';
+import { immediateDangerText } from '../../src/data/intake.mjs';
 import { escapeHtml } from './http.mjs';
 
 const GOLD = '#c6a25c';
@@ -18,7 +19,7 @@ const CARBON = '#090a09';
 export const responseWindow = (priority) => (priority === 'emergency' ? null : '2 hours');
 
 /** The first thing an emergency submitter is told, everywhere. */
-export const dangerNow = () => `If anyone is in danger right now, call 911. Then call dispatch at ${site.phone.display}.`;
+export const dangerNow = () => immediateDangerText(site.phone.display);
 
 /**
  * The one branded email layout. Also used by the portal's notification
@@ -100,13 +101,15 @@ export function ownerAlert({ isCandidate, record, priority, persisted }) {
     return { subject, text, html };
 }
 
-/* ---------- Owner SMS (emergency only) ---------- */
+/* ---------- Owner page (emergency only) ----------
+   Sent as a Telegram push (SPEC-013). Plain text, read on a lock screen:
+   Include the reference and callback number; keep company, location,
+   schedule and free-text notes off the lock screen. */
 
-export function ownerSms({ record, priority }) {
+export function ownerPush({ record, priority }) {
     const r = record;
     return (
-        `FUSED ${priority.toUpperCase()} ${r.ref_code}: ${r.service_division} — ${r.full_name}` +
-        `${r.company ? ` (${r.company})` : ''} ${r.phone}. ${r.deployment_location}. ${r.schedule}.` +
+        `FUSED ${priority.toUpperCase()} ${r.ref_code}: ${r.phone}.` +
         (responseWindow(priority) ? ` Site promised contact within ${responseWindow(priority)}.` : ' Call them now.')
     );
 }

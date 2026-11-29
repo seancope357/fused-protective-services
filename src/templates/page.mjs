@@ -10,7 +10,8 @@
 import { html, json } from '../lib/html.mjs';
 import { site } from '../data/site.mjs';
 import { aerial } from '../data/aerial.mjs';
-import { armedPreferences } from '../data/intake.mjs';
+import { armedPreferences, immediateDangerText, isEmergencyDivision } from '../data/intake.mjs';
+import { divisions } from '../data/divisions.mjs';
 import { assessment, recommendations } from '../data/assessment.mjs';
 import { tiers, defaultTier } from '../data/estimator.mjs';
 
@@ -34,6 +35,7 @@ import { dispatchBar, footer } from './footer.mjs';
     are how this island's contract drifts. */
 const clientConfig = () => ({
     site: { productionHosts: site.productionHosts },
+    emergency: { guidance: immediateDangerText(site.phone.display), divisions: divisions.map(d => d.quoteValue).filter(isEmergencyDivision) },
     aerialInquiry: { ...aerial.inquiry, armedPreference: armedPreferences[aerial.inquiry.armedPreference] },
     assessment: {
         recommendations,
@@ -100,7 +102,7 @@ ${quote()}
 ${faqSection()}
     </main>
 
-${dispatchBar()}
+${dispatchBar({ quote: '#quote' })}
 ${footer()}
 
     <script type="application/json" id="fps-config">

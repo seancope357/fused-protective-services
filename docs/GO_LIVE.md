@@ -106,12 +106,20 @@ done until that step passes.
       `dispatch@` plus Sean on both projects. SMS number still open.* `DISPATCH_ALERT_SMS_TO`
       on both projects, plus Portal → Settings.
       **Owner: Cameron** (supplies inbox + mobile). ([§3](OPEN_QUESTIONS.md))
-- [ ] **B3 · Twilio + A2P 10DLC.** Brand registration needs the EIN and takes business
-      days — **start it before everything else on this page.** ([RUNBOOK §3](RUNBOOK.md))
-      Without it: no emergency pages, no 2-hour unanswered-lead alert, no day-before
-      reminders. **Owner: Cameron.**
-      **Verify:** emergency-division submission texts `DISPATCH_ALERT_SMS_TO`; reply STOP
-      lands a row in `sms_opt_outs`.
+- [ ] **B3 · Owner pages over Telegram (SPEC-013).** *Code done on
+      `feat/spec-013-telegram`. 10DLC is no longer on the launch path:* owner pages go
+      over Telegram (free), and Twilio is needed only for client texts.
+      Create the bot, have Cameron (and Sean) tap Start, and set `TELEGRAM_BOT_TOKEN` and
+      `TELEGRAM_ALERT_CHAT_IDS` on both projects ([RUNBOOK §3t](RUNBOOK.md)).
+      Without it: no emergency page, no 2-hour unanswered-lead alert, no
+      proposal-accepted alert, though each one is logged as `no_telegram_recipient`.
+      **Owner: Sean** (bot, variables) **+ Cameron** (taps Start; notifications through
+      Do Not Disturb).
+      **Verify:** an emergency-division test submission on production reaches every
+      chat id, and the Message log shows one `push` row per chat id, `sent`.
+- [ ] **B3b · Twilio + A2P 10DLC (client texts; not a launch blocker).** Needed only for
+      the day-before reminder by text; the email reminder already goes.
+      ([RUNBOOK §3](RUNBOOK.md)) **Owner: Cameron** (EIN).
 - [ ] **B4 · Stripe: live keys, ACH enabled, webhook endpoint + secret.**
       ([RUNBOOK §4](RUNBOOK.md)) **Owner: Cameron.**
       **Verify in test mode first:** pay an invoice with `4242…`, confirm it flips to paid
@@ -138,7 +146,7 @@ done until that step passes.
       built from it. **Owner: Sean.**
 - [ ] **C3 · Stop preview deploys writing to the production database.** → [**SPEC-002**](../specs/SPEC-002-environment-separation.md) (code shipped)
       **The code half is done.** Every row from a non-production deployment is
-      labelled `source_env`; outside production the owner email, emergency SMS,
+      labelled `source_env`; outside production the owner email, emergency Telegram page,
       visitor confirmation and webhook are all skipped and honestly reported as
       `non_production_env`; the scheduler refuses to run; the portal shows a red
       banner naming the environment and Supabase project ref; and the leads inbox,
@@ -393,7 +401,7 @@ you can run a business on.
 Dependencies, in the order they unblock each other:
 
 ```
-Day -10   B3 Twilio 10DLC brand registration ......... starts now, takes days
+Day -3    B3 Telegram bot + chat ids (SPEC-013) ........ five minutes
 Day -7    C1 DNS  ──►  B1 Resend domain verification  ──►  B2 recipients
           A1 licence number, A2 phone proof, A3/A4 to counsel
 Day -3    B4 Stripe (test) ──► B5 one live transaction
@@ -404,9 +412,8 @@ Day -1    F1 dry run by Cameron, end to end, on production
 Day  0    Flip DNS, re-run the verified-green block, E5 submit sitemap, E6 GBP
 ```
 
-The three long poles are **Twilio 10DLC registration** (business days, EIN required),
-**attorney review**, and **DNS → Resend verification**, which is a chain, not three
-parallel tasks. Everything else fits in the days around them.
+The long pole is **attorney review**. **DNS → Resend verification** is done. Twilio 10DLC
+was the third, and SPEC-013 took it off the launch path: owner pages go over Telegram. Everything else fits in the days around them.
 
 ---
 

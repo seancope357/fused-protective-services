@@ -26,7 +26,7 @@ has nothing unbuilt in its `Depends on` line.
 | [010](SPEC-010-candidate-ats.md) | Candidate ATS in the portal | F3 | L | 002 | ✅ **Done** (emails wait on B1) |
 | [011](SPEC-011-incident-and-restore.md) | Incident, rollback and restore drill | D4, D8 | S | — | ◐ **Docs done**, drill unrun (Sean) |
 | [012](SPEC-012-portal-mobile-first.md) | Portal mobile-first, ready for Cameron | F1 | L | — | ✅ **Done** on `feat/portal-mobile-first` (Cameron's first sign-in proves criterion 8) |
-| [013](SPEC-013-telegram-owner-alerts.md) | Free owner alerts over Telegram | B3 | M | — | ⏸ **Parked 2026-10-07** — WIP on `feat/telegram-owner-alerts`, does not typecheck |
+| [013](SPEC-013-telegram-owner-alerts.md) | Free owner alerts over Telegram | B3 | M | — | ◐ **Code done 2026-11-27** on `feat/spec-013-telegram` (W5); awaits push, PR, migration and the bot |
 | [014](SPEC-014-officers-roster-and-coverage.md) | Officers roster, assignment, coverage | — | L | — | **Ready** (post-launch ops) |
 | [015](SPEC-015-license-expiry.md) | DPS licence expiry alerts + guard | — | S | 014 | **Ready** (post-launch ops) |
 | 016 | Owner-editable DPS licence (documents) | — | S | — | ⏸ **Parked**: local branch `feat/spec-016-owner-editable-licence` only, never pushed; Sean decides land or delete |
@@ -43,9 +43,9 @@ recommended cut from launch scope: analytics tells you how launch went and a per
 prevents future regression; neither is a precondition for launching, and each adds surface
 area on day one.
 
-**013 is parked** by Sean's decision on 2026-10-07 — the channel (Telegram, free) is
-chosen and the transport is written, but the wiring is unfinished on a branch. It removes
-Twilio 10DLC from the critical path when resumed.
+**013 was resumed as worksheet step W5 on 2026-11-27.** The wiring is finished on
+`feat/spec-013-telegram`. It removes Twilio 10DLC from the critical path. It needs the
+migration applied, a bot created and two variables set (RUNBOOK §3t).
 
 **014 and 015 are not launch work.** They are the first two items of
 [`docs/OPERATIONS-PLAN.md`](../docs/OPERATIONS-PLAN.md), which asks a different question

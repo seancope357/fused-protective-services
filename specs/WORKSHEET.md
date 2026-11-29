@@ -33,6 +33,9 @@ merge a PR it did not open.
 
 ## Status
 
+For the combined W4/W5 verification and the lead-to-invoice rehearsal, use
+[`NEXT-LEG.md`](NEXT-LEG.md). Local acceptance is not permission to deploy or evidence of a phone notification.
+
 | # | Step | Size | Owner | Depends | Status |
 |:--|:--|:--|:--|:--|:--|
 | W0 | Clean `main`: move the aerial work onto its own branch | XS | build, Sean authorizes | — | done: `feat/aerial-estate-refinement` @ `4cf24a9` (pushed, no PR) |
@@ -40,7 +43,7 @@ merge a PR it did not open.
 | W2 | Doc sync: GO_LIVE, specs README, progress tracker | XS | build | W1 | done: #16 |
 | W3 | SPEC-004 re-cut: health checks plus a daily-tick dead-man's switch | M | build | W1 | done: #17 `81917a3`; #12 closed |
 | W4 | SPEC-018: claims guardrail and an honest emergency confirmation | S | build | W1 | code done: `feat/spec-018-claims` (local, unpushed). Sean chose removal over confirmation, 2026-11-27 |
-| W5 | SPEC-013 resume: emergency lead reaches a phone via Telegram ($0) | M | build | W3 | ready |
+| W5 | SPEC-013 resume: emergency lead reaches a phone via Telegram ($0) | M | build | W3 | code done: `feat/spec-013-telegram` (local, unpushed: GitHub requires a verified email, 2026-11-27) |
 | **G1** | **F1 dry run on production: lead → quote → proposal → job → invoice → paid → review** | — | **Cameron and Sean** | W3, W5 | human gate |
 | W6 | Response-time measurement (OPERATIONS-PLAN item 5) | S | build | W2 | ready |
 | W7 | Job margin (OPERATIONS-PLAN item 4) | S | build | W2 | ready |

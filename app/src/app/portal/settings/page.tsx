@@ -8,7 +8,7 @@ import { MIN_PASSWORD_LENGTH } from '@/lib/security/policy';
 import { site, tiers, netTerms, taxDefaults, invoiceDefaults } from '@/lib/shared';
 import { statusLabel } from '@/lib/format';
 import { rules, type Rule } from '@/lib/notifications/templates';
-import { emailConfigured, smsConfigured, publicSender } from '@/lib/transports';
+import { emailConfigured, smsConfigured, publicSender, ownerPushTargets } from '@/lib/transports';
 import { stripeConfigured } from '@/lib/stripe';
 
 export const dynamic = 'force-dynamic';
@@ -37,7 +37,7 @@ const WHEN: Record<string, string> = {
 
 function ruleSentence(rule: Rule): string {
     const when = WHEN[rule.trigger] ?? `When ${statusLabel(rule.trigger)}`;
-    const how = rule.channels.map((c) => (c === 'sms' ? 'text' : 'email')).join(' and ');
+    const how = rule.channels.map((c) => ({ email: 'email', sms: 'text', push: 'send a Telegram alert to' })[c]).join(' and ');
     /* Candidate rules use the client audience internally (templates.ts explains
        why); to Cameron the person being emailed is the candidate. */
     const who = rule.audience === 'owner' ? 'you' : rule.trigger.startsWith('candidate_') ? 'the candidate' : 'the client';
@@ -52,7 +52,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     const checks: { label: string; ok: boolean; env: string }[] = [
         { label: 'Email', ok: emailConfigured(), env: 'RESEND_API_KEY' },
         { label: 'Email sender address', ok: Boolean(publicSender()), env: 'DISPATCH_ALERT_FROM on the verified domain' },
-        { label: 'Text messages', ok: smsConfigured(), env: 'TWILIO_* variables' },
+        /* Owner alerts go over Telegram (SPEC-013). Ready only with the bot
+           token AND at least one chat id, because either alone pages nobody. */
+        { label: 'Urgent alerts to your phone (Telegram)', ok: ownerPushTargets().length > 0, env: 'TELEGRAM_BOT_TOKEN and TELEGRAM_ALERT_CHAT_IDS' },
+        { label: 'Text messages to clients', ok: smsConfigured(), env: 'TWILIO_* variables (needs 10DLC registration)' },
         { label: 'Card payments', ok: stripeConfigured(), env: 'STRIPE_SECRET_KEY' },
         { label: 'Payment confirmations', ok: Boolean(process.env.STRIPE_WEBHOOK_SECRET), env: 'STRIPE_WEBHOOK_SECRET' },
         { label: 'Scheduled reminders', ok: Boolean(process.env.CRON_SECRET), env: 'CRON_SECRET' }

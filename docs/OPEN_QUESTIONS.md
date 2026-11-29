@@ -88,8 +88,11 @@ Root directory, outside-root files and the Git connection are set; the portal de
 
 - **TODO(cameron):** EIN and business details for A2P brand registration
   (`docs/RUNBOOK.md` §3).
-- **If left:** no SMS: no emergency pages, no 2-hour unanswered-lead alerts, no
-  day-before reminders, no proposal-accepted texts.
+- **If left:** no client texts: the day-before reminder goes by email only. Since SPEC-013
+  owner pages (emergency, 2-hour unanswered lead, proposal accepted) go over Telegram
+  and do not need this. **Not a launch blocker.**
+- **TODO(cameron):** does Cameron use Telegram, with notifications allowed through Do Not
+  Disturb? This is the one real risk in SPEC-013 (`docs/RUNBOOK.md` §3t).
 
 ## 11. Stripe live keys and webhook
 

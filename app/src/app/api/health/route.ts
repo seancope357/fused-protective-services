@@ -36,6 +36,8 @@ function configured() {
         resend: has('RESEND_API_KEY') && has('DISPATCH_ALERT_FROM'),
         twilio: has('TWILIO_ACCOUNT_SID') && has('TWILIO_AUTH_TOKEN')
             && (has('TWILIO_FROM') || has('TWILIO_MESSAGING_SERVICE_SID')),
+        /* Owner pages (SPEC-013): a token with no chat id pages nobody. */
+        telegram: has('TELEGRAM_BOT_TOKEN') && has('TELEGRAM_ALERT_CHAT_IDS'),
         stripe: has('STRIPE_SECRET_KEY') && has('STRIPE_WEBHOOK_SECRET'),
         sentry: has('SENTRY_DSN'),
         cron: has('CRON_SECRET'),
