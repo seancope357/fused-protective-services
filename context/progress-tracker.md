@@ -47,6 +47,15 @@ Decided 2026-11-29 (Sean delegated all three to the lead):
    production, and production first needs migrations `20261007000000` (push
    channel) and `20261129120000` applied to hosted Supabase, which is SQL
    against production and stays with Sean.
+   Committed locally as `bcaf1c5` on `feat/emergency-alerts-guided-quote`.
+   Push refused (HTTP 403, "You must verify your email address") — Sean must
+   verify the GitHub account email at github.com/settings/emails; then
+   `git push -u origin feat/emergency-alerts-guided-quote` and open the PR.
+   Local gates on that commit: 195 root tests, release gate, emergency
+   journey, 368 design-system + 83 aerial checks, portal typecheck, 277 Vitest
+   (152 browser-only skips) on a disposable Postgres 17 with all 17
+   migrations, restore verifier. `app/tests/local-f1.test.ts` (partial, from a
+   rate-limited worker) is deliberately uncommitted and unverified.
 
 **2026-11-26: spec-driven pass started.** The ordered steps are in
 [`specs/WORKSHEET.md`](../specs/WORKSHEET.md), run one per loop with
