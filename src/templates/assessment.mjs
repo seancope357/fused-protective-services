@@ -40,7 +40,7 @@ ${assessment.steps.map(step)}
                     <h3 class="quiz-result-heading">${assessment.result.heading}</h3>
                     <div id="quizDanger" class="quiz-result-danger" role="alert" hidden>
                         <p class="quiz-result-danger-lead"><strong>${assessment.result.danger.heading}</strong> ${assessment.result.danger.body}</p>
-                        ${callLink({ className: 'btn-gold quiz-result-danger-call', label: `Call dispatch ${site.phone.display}` })}
+${site.phone.placeholder ? '' : callLink({ className: 'btn-gold quiz-result-danger-call', label: `Call dispatch ${site.phone.display}` })}
                     </div>
                     <div id="quizRecommendationText" class="quiz-result-rec" role="status">
                         Recommended: ${assessment.result.placeholder}

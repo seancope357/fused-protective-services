@@ -4,12 +4,12 @@
    rendered in more than one place, which is why it lives in one place.
    ========================================================================== */
 
-/* Dispatch is not verified. The old number is in NANPA’s reserved, non-working
-   555-01xx range. Supply Cameron’s real line and verify it from an outside
-   phone before clearing the release gate. Public pages use the email fallback. */
+/* The portal still consumes this shared legacy value. The unverified number
+   is not rendered on the marketing site. Supply Cameron’s real line, dial it
+   from an outside phone, then clear the release gate. */
 const phone = {
-    display: '',
-    e164: '',
+    display: '(512) 555-0199',
+    e164: '+15125550199',
     placeholder: true
 };
 
