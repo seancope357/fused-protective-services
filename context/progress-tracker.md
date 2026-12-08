@@ -4,6 +4,8 @@ Updated: 2026-11-26. This file tracks the current implementation unit; [PROGRESS
 
 ## Current Phase
 
+**Portal communications fixes (2026-12-08).** Acceptance is recorded independently of notification delivery, and the client sees separate outcomes for their copy and the dispatch alert. The daily job reminder query now shares the 11-to-under-37-hour window with the scheduler and reports an unavailable query as a failed rule. Rehearsed locally using disposable Supabase, a browser, and a mail capture that rejected both acceptance messages; the job still persisted and the warning matched the message log. A job 30 hours out produced exactly one reminder across repeat ticks. No production changes or mailbox delivery tests. Reconcile the live portal and marketing deployment baselines before any merge or promotion.
+
 **2026-11-26: spec-driven pass started.** The ordered steps are in
 [`specs/WORKSHEET.md`](../specs/WORKSHEET.md), run one per loop with
 [`specs/PASS-PROMPT.md`](../specs/PASS-PROMPT.md) under `STANDING_AUTH: pr-only`.

@@ -9,10 +9,9 @@
 
    The real builder is chainable and thenable: every filter returns the builder,
    and awaiting it resolves to `{ data, error }`. This mirrors that shape only
-   as far as the scheduler actually uses it — from/select/eq/gte/lte/in/is/
-   order/limit/maybeSingle/single/upsert/update. It is not a Postgres emulator:
-   filters are RECORDED, not applied, because the scheduler's own conditions
-   module does the filtering in TypeScript over whatever rows it is handed.
+   as far as the scheduler actually uses it. It is not a Postgres emulator:
+   only the `jobs.starts_at` range predicates are applied, for the scheduler
+   reminder regression.
    ========================================================================== */
 
 export type DoubleOptions = {
@@ -31,19 +30,27 @@ export function createSupabaseDouble(options: DoubleOptions = {}) {
     const reads: string[] = [];
 
     function builder(table: string) {
+        // Date range predicates on jobs are enforced to exercise the actual query window.
+        const jobRanges: ((row: { starts_at?: string }) => boolean)[] = [];
+        const range = (key: string, test: (value: string) => boolean) => {
+            if (table === 'jobs' && key === 'starts_at') jobRanges.push(row => !!row.starts_at && test(row.starts_at));
+            return chain;
+        };
         const settle = () => {
             const mode = failOn[table];
             if (mode === 'throw') throw new Error(`[double] ${table} threw`);
             if (mode === 'error') {
                 return { data: null, error: { message: `[double] ${table} failed`, code: 'PGRST500' } };
             }
-            return { data: rows[table] ?? [], error: null };
+            const data = rows[table] ?? [];
+            return { data: jobRanges.length ? data.filter(row => jobRanges.every(test => test(row as { starts_at?: string }))) : data, error: null };
         };
 
         const chain: Record<string, unknown> = {
             /* Filters are recorded, not applied — see the header. */
             select: () => chain, eq: () => chain, neq: () => chain,
-            gte: () => chain, lte: () => chain, gt: () => chain, lt: () => chain,
+            gte: (key: string, value: string) => range(key, v => v >= value), lte: (key: string, value: string) => range(key, v => v <= value),
+            lt: (key: string, value: string) => range(key, v => v < value), gt: () => chain,
             in: () => chain, is: () => chain, not: () => chain,
             order: () => chain, limit: () => chain,
 
