@@ -35,6 +35,7 @@ import { legalPage } from './src/templates/legal/page.mjs';
 import { legalPages } from './src/data/legal.mjs';
 import { site } from './src/data/site.mjs';
 import { aerialPage } from './src/templates/aerial/page.mjs';
+import { assemblyPage } from './src/templates/assembly-page.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const STYLES = join(ROOT, 'src', 'styles');
@@ -84,9 +85,7 @@ const INVOICE_STYLE_ORDER = [
     'utilities.css'
 ];
 
-/* A third bundle, one file long, linked only from inside <noscript> on `/`.
-   It exists as a file rather than as an inline <style> because the CSP is
-   `style-src 'self'` with no hashes — see src/styles/noscript.css. */
+/* Only /assembly links this from <noscript>. CSP permits same-origin CSS. */
 const NOSCRIPT_STYLE_ORDER = ['noscript.css'];
 
 const BANNER = `/* ==========================================================================
@@ -222,6 +221,7 @@ const artefacts = () => {
            It still goes through `pages` so that stays true by construction:
            if one is ever added, vercel.json picks it up instead of breaking. */
         { path: join(ROOT, 'aerial.html'), contents: String(aerialPage()) },
+        { path: join(ROOT, 'assembly.html'), contents: String(assemblyPage()) },
         ...legalPages.map((page) => ({ path: join(ROOT, page.file), contents: String(legalPage(page)) }))
     ];
 

@@ -17,7 +17,6 @@ import { quickRequestClient } from '../data/quick-request.mjs';
 
 import { head } from './head.mjs';
 import { nav, drawer } from './nav.mjs';
-import { assembly } from './assembly.mjs';
 import { hero } from './hero.mjs';
 import { proofBand } from './proof.mjs';
 import { bookshelf } from './bookshelf.mjs';
@@ -89,7 +88,6 @@ ${drawer()}
 ${nav()}
 
     <main id="main" tabindex="-1">
-${assembly()}
 ${hero()}
 ${proofBand()}
 ${bookshelf()}
@@ -101,14 +99,13 @@ ${quote()}
 ${faqSection()}
     </main>
 
-${dispatchBar()}
+${dispatchBar({ compact: true })}
 ${footer()}
 
     <script type="application/json" id="fps-config">
 ${json(clientConfig())}
     </script>
 
-    <script type="module" src="js/logo-forge.js"></script>
     <script type="module" src="js/app.mjs"></script>
 </body>
 </html>

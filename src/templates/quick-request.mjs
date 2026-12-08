@@ -11,8 +11,7 @@ import { quickRequest } from '../data/quick-request.mjs';
 import { uiIcons } from '../data/icons.mjs';
 
 export const quickRequestCard = () => html`
-            <div class="qr-card" id="quickRequest" data-quick-request aria-labelledby="qrHeading">
-                <p class="qr-eyebrow"><span class="qr-pulse" aria-hidden="true"></span> Dispatch is staffed 24/7</p>
+            <section class="qr-card" id="quickRequest" data-quick-request aria-labelledby="qrHeading">
                 <h2 class="qr-heading" id="qrHeading">${quickRequest.heading}</h2>
                 <p class="qr-intro">${quickRequest.intro}</p>
 
@@ -31,9 +30,9 @@ export const quickRequestCard = () => html`
                     <div class="qr-urgent" data-qr-urgent hidden>
                         <p class="qr-urgent__lead"><strong>In danger right now? Call 911 first.</strong></p>
                         <a class="btn-gold btn-gold--block qr-call" href="tel:${site.phone.e164}">
-                            ${uiIcons.bolt('class="ui-icon ui-icon--lg ui-icon--filled"')} Call Fused dispatch ${site.phone.display}
+                            ${uiIcons.bolt('class="ui-icon ui-icon--lg ui-icon--filled"')} Call Fused dispatch
                         </a>
-                        <p class="qr-urgent__or">Or leave your number below and dispatch calls you.</p>
+                        <p class="qr-urgent__or">You can also request a callback below. This form isn’t an emergency response line.</p>
                     </div>
 
                     <form id="quickRequestForm" class="qr-form" novalidate>
@@ -59,5 +58,5 @@ export const quickRequestCard = () => html`
                     <p class="qr-status" id="qrStatus" role="status" aria-live="polite" tabindex="-1"></p>
                 </div>
 
-                <p class="qr-alt"><a href="#quote">Prefer the detailed form</a><span aria-hidden="true"> · </span><a href="#assessment">60-second threat assessment</a></p>
-            </div>`;
+                <p class="qr-alt"><a href="#quote">Use the detailed form</a><a href="#assessment">Take the assessment</a></p>
+            </section>`;

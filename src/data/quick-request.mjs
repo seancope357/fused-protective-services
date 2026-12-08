@@ -11,17 +11,17 @@ import { armedPreferences } from './intake.mjs';
 
 export const quickRequest = {
     heading: 'What do you need protected?',
-    intro: 'Pick one. Then leave a name and number and dispatch calls you back. Three fields, no forms to decode.',
-    /** Marks quick requests in the lead's notes, so their share of leads can be counted. */
+    intro: 'Choose a service, then leave your name and number for a callback.',
+    /** Marks quick requests in the lead’s notes, so their share of leads can be counted. */
     marker: 'Quick request from the homepage.',
     situations: [
-        { id: 'event', label: 'An event or venue', hint: 'Galas, concerts, private parties', division: 'Special Event & Venue Security', armed: 'recommend' },
-        { id: 'person', label: 'A person or executive', hint: 'Close protection, travel, VIPs', division: 'Executive & VIP Close Protection (Level IV PPO)', armed: 'armed' },
-        { id: 'home', label: 'A home, estate or ranch', hint: 'Residences, while you travel', division: 'Private Estate & Ranch Defense', armed: 'recommend' },
-        { id: 'business', label: 'A business or property', hint: 'Offices, lots, patrols', division: 'Commercial & Property Patrol', armed: 'recommend' },
-        { id: 'site', label: 'A construction site', hint: 'Overnight watch, equipment', division: 'Construction Site Security', armed: 'recommend' },
-        { id: 'nightlife', label: 'A bar, restaurant or club', hint: 'Door teams, crowd control', division: 'Restaurant, Bar & Nightlife Venue Security', armed: 'recommend' },
-        { id: 'threat', label: 'Someone is threatening me now', hint: 'Urgent: we answer first', division: 'Emergency Tactical Dispatch', armed: 'armed', emergency: true }
+        { id: 'event', label: 'Events & venues', hint: 'Galas, concerts, private parties', division: 'Special Event & Venue Security', armed: 'recommend' },
+        { id: 'person', label: 'Personal protection', hint: 'Close protection, travel, VIPs', division: 'Executive & VIP Close Protection (Level IV PPO)', armed: 'armed' },
+        { id: 'home', label: 'Homes & ranches', hint: 'Residences, estates, while you travel', division: 'Private Estate & Ranch Defense', armed: 'recommend' },
+        { id: 'business', label: 'Business property', hint: 'Offices, lots, patrols', division: 'Commercial & Property Patrol', armed: 'recommend' },
+        { id: 'site', label: 'Construction sites', hint: 'Overnight watch, equipment', division: 'Construction Site Security', armed: 'recommend' },
+        { id: 'nightlife', label: 'Dining & nightlife', hint: 'Bars, restaurants, clubs', division: 'Restaurant, Bar & Nightlife Venue Security', armed: 'recommend' },
+        { id: 'threat', label: 'Urgent security request', hint: 'Call 911 if you’re in immediate danger.', division: 'Emergency Tactical Dispatch', armed: 'armed', emergency: true }
     ]
 };
 

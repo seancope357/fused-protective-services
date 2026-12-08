@@ -6,10 +6,10 @@ import { html } from '../lib/html.mjs';
 import { site, navItems, legalLinks, portalUrl } from '../data/site.mjs';
 import { callLink, placeholderFlag } from './partials.mjs';
 
-export const dispatchBar = () => html`
-    <div class="floating-dispatch-bar">
+export const dispatchBar = ({ compact = false } = {}) => html`
+    <div class="floating-dispatch-bar">${compact ? '' : html`
         <div class="pulse-dot" aria-hidden="true"></div>
-        <span class="dispatch-label">24/7 COMMAND</span>
+        <span class="dispatch-label">24/7 COMMAND</span>`}
         ${callLink({ className: 'btn-quick-call', label: `Call ${site.phone.display}` })}
     </div>`;
 

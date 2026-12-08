@@ -22,10 +22,13 @@ export function initQuickRequest() {
     const urgent = card.querySelector('[data-qr-urgent]');
     const form = card.querySelector('#quickRequestForm');
     const status = card.querySelector('#qrStatus');
+    const backButton = card.querySelector('[data-qr-back]');
     let current = null;
+    let opener = null;
 
-    const show = (situation) => {
+    const show = (situation, link) => {
         current = situation;
+        opener = link;
         options.hidden = true;
         step.hidden = false;
         chosen.textContent = situation.label;
@@ -44,19 +47,27 @@ export function initQuickRequest() {
         step.hidden = true;
         options.hidden = false;
         card.classList.remove('qr-card--urgent', 'qr-card--step');
-        options.querySelector('[data-situation]')?.focus();
+        opener?.focus();
     };
 
     for (const link of card.querySelectorAll('[data-situation]')) {
         link.setAttribute('role', 'button');
         link.addEventListener('click', (event) => {
             const situation = situations.find((s) => s.id === link.dataset.situation);
-            if (!situation) return; // unknown: fall through to the full form
+            if (!situation || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
             event.preventDefault();
-            show(situation);
+            show(situation, link);
+        });
+        link.addEventListener('keydown', event => {
+            if (event.key === ' ') event.preventDefault();
+        });
+        link.addEventListener('keyup', event => {
+            if (event.key !== ' ') return;
+            event.preventDefault();
+            link.click();
         });
     }
-    card.querySelector('[data-qr-back]')?.addEventListener('click', back);
+    backButton.addEventListener('click', back);
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();

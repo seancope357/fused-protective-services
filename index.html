@@ -221,11 +221,6 @@
          along with the origin they warmed up. -->
     <link rel="stylesheet" href="css/site.css">
 
-    <!-- Scripting off: the assembly never runs, so collapse its runway and
-         hide the readouts that would describe it. A stylesheet rather than an
-         inline style block, because style-src is 'self' with no hashes — see
-         src/styles/noscript.css for why that is the better trade. -->
-    <noscript><link rel="stylesheet" href="css/noscript.css"></noscript>
 
 </head>
 <body>
@@ -299,73 +294,50 @@
 
     <main id="main" tabindex="-1">
 
-    <section class="forge-track" id="assembly-intro" aria-label="Fused Protective Services — brand introduction">
-        <div class="forge-stage">
-            <div class="forge-beat forge-beat-1">
-                <p class="forge-line">Protection is a thousand moving parts.</p>
-            </div>
-            <div class="forge-beat forge-beat-2">
-                <p class="forge-line">We fuse them into <span class="gold-gradient-text">one</span>.</p>
-            </div>
-            <div class="forge-beat forge-beat-3">
-                <p class="forge-motto">DEFENSE • DISCRETION • INTEGRITY</p>
-                <span class="forge-continue">CONTINUE <span class="forge-continue-arrow" aria-hidden="true">&darr;</span></span>
-            </div>
-            <div class="forge-hud-left font-mono" id="forgeReadout" aria-hidden="true">ASSEMBLING 000.0%</div>
-            <div class="forge-cue font-mono" id="forgeCue" aria-hidden="true">SCROLL <span class="forge-cue-arrow">&darr;</span></div>
-        </div>
-    </section>
-
     <section class="hero">
         <div class="container">
 
-            <div class="emblem-wrapper" id="emblemWrapper">
-                <img src="assets/logo.webp" alt="Fused Protective Services shield emblem" class="emblem-card" id="emblemCard" width="185" height="185">
+            <div class="hero-copy">
+                <h1 class="hero-heading">
+                    Private security in Central Texas.
+                </h1>
+                <p class="hero-lead">Armed and unarmed security for people, events, and property in Austin and San Antonio.</p>
             </div>
 
-            <h1 class="hero-heading">
-                Elite protection when <span class="gold-gradient-text">discretion &amp; defense</span> matter most.
-            </h1>
 
-            <p class="hero-lead">
-                Commissioned armed and unarmed tactical officers, VIP executive close protection, luxury event and nightlife venue security, and commercial perimeter defense. Rapid deployment across Austin, San Antonio, and statewide Texas.
-            </p>
-
-
-            <div class="qr-card" id="quickRequest" data-quick-request aria-labelledby="qrHeading">
-                <p class="qr-eyebrow"><span class="qr-pulse" aria-hidden="true"></span> Dispatch is staffed 24/7</p>
+            <section class="qr-card" id="quickRequest" data-quick-request aria-labelledby="qrHeading">
                 <h2 class="qr-heading" id="qrHeading">What do you need protected?</h2>
-                <p class="qr-intro">Pick one. Then leave a name and number and dispatch calls you back. Three fields, no forms to decode.</p>
+                <p class="qr-intro">Choose a service, then leave your name and number for a callback.</p>
 
                 <ul class="qr-options" role="list" data-qr-options>
                     
                     <li><a href="#quote" class="qr-option" data-situation="event">
-                        <span class="qr-option__label">An event or venue</span>
+                        <span class="qr-option__label">Events &amp; venues</span>
                         <span class="qr-option__hint">Galas, concerts, private parties</span>
                     </a></li>
                     <li><a href="#quote" class="qr-option" data-situation="person">
-                        <span class="qr-option__label">A person or executive</span>
+                        <span class="qr-option__label">Personal protection</span>
                         <span class="qr-option__hint">Close protection, travel, VIPs</span>
                     </a></li>
                     <li><a href="#quote" class="qr-option" data-situation="home">
-                        <span class="qr-option__label">A home, estate or ranch</span>
-                        <span class="qr-option__hint">Residences, while you travel</span>
+                        <span class="qr-option__label">Homes &amp; ranches</span>
+                        <span class="qr-option__hint">Residences, estates, while you travel</span>
                     </a></li>
                     <li><a href="#quote" class="qr-option" data-situation="business">
-                        <span class="qr-option__label">A business or property</span>
+                        <span class="qr-option__label">Business property</span>
                         <span class="qr-option__hint">Offices, lots, patrols</span>
                     </a></li>
                     <li><a href="#quote" class="qr-option" data-situation="site">
-                        <span class="qr-option__label">A construction site</span>
+                        <span class="qr-option__label">Construction sites</span>
                         <span class="qr-option__hint">Overnight watch, equipment</span>
                     </a></li>
                     <li><a href="#quote" class="qr-option" data-situation="nightlife">
-                        <span class="qr-option__label">A bar, restaurant or club</span>
-                        <span class="qr-option__hint">Door teams, crowd control</span>
+                        <span class="qr-option__label">Dining &amp; nightlife</span>
+                        <span class="qr-option__hint">Bars, restaurants, clubs</span>
                     </a></li>
                     <li><a href="#quote" class="qr-option qr-option--urgent" data-situation="threat">
-                        <span class="qr-option__label">Someone is threatening me now</span>
-                        <span class="qr-option__hint">Urgent: we answer first</span>
+                        <span class="qr-option__label">Urgent security request</span>
+                        <span class="qr-option__hint">Call 911 if you’re in immediate danger.</span>
                     </a></li>
                 </ul>
 
@@ -376,9 +348,9 @@
                     <div class="qr-urgent" data-qr-urgent hidden>
                         <p class="qr-urgent__lead"><strong>In danger right now? Call 911 first.</strong></p>
                         <a class="btn-gold btn-gold--block qr-call" href="tel:+15125550199">
-                            <svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon ui-icon--lg ui-icon--filled"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg> Call Fused dispatch (512) 555-0199
+                            <svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon ui-icon--lg ui-icon--filled"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg> Call Fused dispatch
                         </a>
-                        <p class="qr-urgent__or">Or leave your number below and dispatch calls you.</p>
+                        <p class="qr-urgent__or">You can also request a callback below. This form isn’t an emergency response line.</p>
                     </div>
 
                     <form id="quickRequestForm" class="qr-form" novalidate>
@@ -404,28 +376,13 @@
                     <p class="qr-status" id="qrStatus" role="status" aria-live="polite" tabindex="-1"></p>
                 </div>
 
-                <p class="qr-alt"><a href="#quote">Prefer the detailed form</a><span aria-hidden="true"> · </span><a href="#assessment">60-second threat assessment</a></p>
-            </div>
+                <p class="qr-alt"><a href="#quote">Use the detailed form</a><a href="#assessment">Take the assessment</a></p>
+            </section>
 
-            <div class="metrics-grid">
-                
-                <div class="metric-item">
-                    <div class="metric-val">$2M+</div>
-                    <div class="metric-label">Commercial &amp; Armed Liability</div>
-                </div>
-                <div class="metric-item">
-                    <div class="metric-val">&lt; 45 Min</div>
-                    <div class="metric-label">Emergency Tactical Dispatch</div>
-                </div>
-                <div class="metric-item">
-                    <div class="metric-val">100%</div>
-                    <div class="metric-label">Texas DPS / PSB Certified Officers</div>
-                </div>
-                <div class="metric-item">
-                    <div class="metric-val">24 / 7 / 365</div>
-                    <div class="metric-label">Active Command Operations</div>
-                </div>
-            </div>
+            <a href="/assembly" class="hero-film">
+                <img src="assets/logo.webp" alt="" width="96" height="96">
+                <span>Watch the shield assemble <span aria-hidden="true">↗</span></span>
+            </a>
 
         </div>
     </section>
@@ -998,7 +955,12 @@
             </div></div>
 
             <div class="form-shell" data-reveal>
-                <form id="securityQuoteForm" novalidate>
+                <noscript>
+                    <p class="quote-no-script">Online requests need JavaScript. <a href="tel:+15125550199" class="">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> Call Fused for a quote
+                </a>.</p>
+                </noscript>
+                <form id="securityQuoteForm" method="post" novalidate>
                     <div class="form-row-2col">
 
                         <div class="form-field">
@@ -1132,8 +1094,6 @@
 
 
     <div class="floating-dispatch-bar">
-        <div class="pulse-dot" aria-hidden="true"></div>
-        <span class="dispatch-label">24/7 COMMAND</span>
         <a href="tel:+15125550199" class="btn-quick-call">
                     <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> Call (512) 555-0199
                 </a>
@@ -1183,49 +1143,49 @@
     "situations": [
       {
         "id": "event",
-        "label": "An event or venue",
+        "label": "Events & venues",
         "division": "Special Event & Venue Security",
         "armedPreference": "Command Recommendation Based on Assessment",
         "emergency": false
       },
       {
         "id": "person",
-        "label": "A person or executive",
+        "label": "Personal protection",
         "division": "Executive & VIP Close Protection (Level IV PPO)",
         "armedPreference": "Armed Commissioned Officers (Level III / IV)",
         "emergency": false
       },
       {
         "id": "home",
-        "label": "A home, estate or ranch",
+        "label": "Homes & ranches",
         "division": "Private Estate & Ranch Defense",
         "armedPreference": "Command Recommendation Based on Assessment",
         "emergency": false
       },
       {
         "id": "business",
-        "label": "A business or property",
+        "label": "Business property",
         "division": "Commercial & Property Patrol",
         "armedPreference": "Command Recommendation Based on Assessment",
         "emergency": false
       },
       {
         "id": "site",
-        "label": "A construction site",
+        "label": "Construction sites",
         "division": "Construction Site Security",
         "armedPreference": "Command Recommendation Based on Assessment",
         "emergency": false
       },
       {
         "id": "nightlife",
-        "label": "A bar, restaurant or club",
+        "label": "Dining & nightlife",
         "division": "Restaurant, Bar & Nightlife Venue Security",
         "armedPreference": "Command Recommendation Based on Assessment",
         "emergency": false
       },
       {
         "id": "threat",
-        "label": "Someone is threatening me now",
+        "label": "Urgent security request",
         "division": "Emergency Tactical Dispatch",
         "armedPreference": "Armed Commissioned Officers (Level III / IV)",
         "emergency": true
@@ -1329,7 +1289,6 @@
 }
     </script>
 
-    <script type="module" src="js/logo-forge.js"></script>
     <script type="module" src="js/app.mjs"></script>
 </body>
 </html>

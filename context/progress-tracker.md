@@ -2,6 +2,21 @@
 
 Updated: 2026-11-26. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
 
+## Marketing homepage — service-first entry (2026-12-07)
+
+The public homepage leads with the existing quick-request flow rather than the
+scroll-driven shield. At a 390×844 viewport the first service option moved from
+2,957px to 359px, and all seven options are above the fold across six tested
+widths (320–1440px). The animation remains available at `/assembly`, with a
+return link and a static no-script fallback. This slice uses the exact deployed
+quick-request baseline; portal, migrations and the production intake handler
+are out of scope. `scripts/verify-homepage-entry.mjs` records the fold, keyboard
+journey, receipt/error behavior with intercepted requests, and assembly modes.
+Measure completed quick requests per homepage visit (the existing notes marker
+identifies those leads; the visit denominator is not instrumented by this change).
+Revert the service-first commit or roll back the site deployment to restore the
+prior entry. The launch pass below is independent.
+
 ## Current Phase
 
 **2026-11-26: spec-driven pass started.** The ordered steps are in

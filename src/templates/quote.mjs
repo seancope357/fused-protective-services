@@ -12,7 +12,7 @@ import { divisions } from '../data/divisions.mjs';
 import { armedPreferences, armedPreferenceOrder } from '../data/intake.mjs';
 import { uiIcons } from '../data/icons.mjs';
 import { smsConsentLabel } from '../data/legal.mjs';
-import { sectionHead } from './partials.mjs';
+import { sectionHead, callLink } from './partials.mjs';
 
 const field = ({ id, label, type = 'text', placeholder = '', required = false }) => html`
                         <div class="form-field">
@@ -30,7 +30,10 @@ export const quote = () => html`
 })}</div>
 
             <div class="form-shell" data-reveal>
-                <form id="securityQuoteForm" novalidate>
+                <noscript>
+                    <p class="quote-no-script">Online requests need JavaScript. ${callLink({ label: 'Call Fused for a quote' })}.</p>
+                </noscript>
+                <form id="securityQuoteForm" method="post" novalidate>
                     <div class="form-row-2col">
 ${field({ id: 'formName', label: 'Point of Contact Name', placeholder: 'Full name', required: true })}
 ${field({ id: 'formCompany', label: 'Company / Organization Name', placeholder: 'Organization' })}

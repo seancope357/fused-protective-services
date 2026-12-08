@@ -142,9 +142,4 @@ ${json(structuredData())}
          along with the origin they warmed up. -->
     <link rel="stylesheet" href="css/site.css">
 
-    <!-- Scripting off: the assembly never runs, so collapse its runway and
-         hide the readouts that would describe it. A stylesheet rather than an
-         inline style block, because style-src is 'self' with no hashes — see
-         src/styles/noscript.css for why that is the better trade. -->
-    <noscript><link rel="stylesheet" href="css/noscript.css"></noscript>
 `;
