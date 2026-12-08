@@ -9,7 +9,7 @@ import { callLink, placeholderFlag } from './partials.mjs';
 export const dispatchBar = ({ compact = false } = {}) => html`
     <div class="floating-dispatch-bar">${compact ? '' : html`
         <div class="pulse-dot" aria-hidden="true"></div>
-        <span class="dispatch-label">24/7 COMMAND</span>`}
+        <span class="dispatch-label">CONTACT FUSED</span>`}
         ${callLink({ className: 'btn-quick-call', label: `Call ${site.phone.display}` })}
     </div>`;
 
@@ -25,7 +25,7 @@ export const footer = (isCareers = false) => html`
                     const href = isCareers && item.href.startsWith('#') ? `index.html${item.href}` : item.href;
                     return html`<a href="${href}">${item.drawerLabel}</a>`;
                 })}
-                <a href="tel:${site.phone.e164}"${site.phone.placeholder ? ' data-placeholder="phone"' : ''}>24/7 Dispatch</a>${placeholderFlag(site.phone, 'phone')}
+                ${callLink({ label: 'Call dispatch' })}
                 <a href="${portalUrl}/login" rel="noopener">Client Portal</a>
             </nav>
             <nav class="footer-menu footer-menu--legal" aria-label="Legal">

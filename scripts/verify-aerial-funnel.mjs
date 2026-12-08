@@ -80,7 +80,7 @@ try {
     for (const mode of ['failed', 'offline', 'invalid']) {
         delivery = mode;
         await page.locator('#securityQuoteForm [type=submit]').click();
-        await page.locator('#formStatus').filter({ hasText: mode === 'failed' ? 'Preview delivery unavailable' : 'We could not send' }).waitFor();
+        await page.locator('#formStatus').filter({ hasText: mode === 'failed' ? 'Preview delivery unavailable' : 'We could not confirm your request' }).waitFor();
         check(`${mode}: no false success or lost input`, await page.locator('#formNotes').inputValue() === 'North gate and 20 acres.');
     }
     delivery = 'success';

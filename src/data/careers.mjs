@@ -19,7 +19,6 @@ export const careersSeo = {
 
 export const careersMetrics = [
     { value: '$16 – $60', label: 'Hourly Pay by License Level' },
-    { value: 'Top 5%', label: 'Applicant Acceptance Rate' },
     { value: '100%', label: 'Veteran & First Responder Friendly' },
     { value: '40-Hr / Week', label: 'Overtime & Surge Available' }
 ];
@@ -81,7 +80,7 @@ export const vettingStages = [
         name: 'Application & License Audit',
         badge: 'STAGE 1: VERIFICATION',
         heading: 'TOPS License & Credential Verification',
-        body: 'We review your professional resume, Texas Online Private Security (TOPS) licensing history, and professional references within 48 business hours. Military and law enforcement service, or confirmed skilled civilian protective experience, is verified directly with prior employers.',
+        body: 'We review your professional resume, Texas Online Private Security (TOPS) licensing history, and professional references. Military and law enforcement service, or confirmed skilled civilian protective experience, is verified directly with prior employers.',
         checkpoint: 'Active Texas DPS Level II, III, or IV license confirmed; operational experience verified.'
     },
     {
@@ -116,8 +115,8 @@ export const vettingStages = [
         step: '05',
         name: 'Roster Activation & Deployment',
         badge: 'STAGE 5: ACTIVE DUTY',
-        heading: 'Encrypted Comms Sync & Post Orders',
-        body: 'Issuance of tactical callsigns, AES-256 radio assignment, client post orders briefing, and scheduled deployment on active executive or commercial details.',
+        heading: 'Comms Sync & Post Orders',
+        body: 'Issuance of tactical callsigns, radio assignment, client post orders briefing, and scheduled deployment on active executive or commercial details.',
         checkpoint: 'Fully badged, deployed, and operational.'
     }
 ];
@@ -147,7 +146,7 @@ export const positions = [
             'Provide low-profile concealed armed escort during business and personal itineraries',
             'Execute advance route, venue, and trauma facility reconnaissance',
             'Coordinate secure motorcade ingress, parking, and egress logistics',
-            'Maintain continuous encrypted tactical radio communication with Command Desk'
+            'Maintain continuous radio communication with Command Desk'
         ],
         schema: {
             title: 'Level IV Personal Protection Officer (Executive PPO)',
@@ -179,7 +178,6 @@ export const positions = [
         ],
         duties: [
             'Operate marked tactical patrol cruisers conducting scheduled & random site sweeps',
-            'Scan digital NFC/GPS checkpoints at access gates, utility points, and perimeters',
             'Enforce criminal trespass warnings and liaise directly with local law enforcement',
             'Submit real-time digital incident logs upon completion of each patrol shift'
         ],
@@ -265,28 +263,28 @@ export const positions = [
         licenseTier: 'Command Operations Tier',
         category: 'operations',
         location: 'Austin Command Operations Center (On-Site)',
-        schedule: 'Full-Time / 12-Hour Rotations (24/7/365 Desk)',
+        schedule: 'Full-Time / 12-Hour Rotations',
         compensation: '$18.00 – $25.00 / hr',
         badge: 'TACTICAL COMMAND',
         summary:
-            'Central communications coordinator managing officer GPS telemetry, emergency call intake, rapid dispatch deployments, and client reporting.',
+            'Central communications coordinator managing emergency call intake, rapid dispatch deployments, and client reporting.',
         requirements: [
             'Prior experience in emergency dispatch, 911 communications, or military TOC',
             'Ability to maintain absolute calm and clear articulation during high-stress incidents',
-            'Proficient with computer-aided dispatch (CAD), GPS tracking, and digital radio networks',
+            'Proficient with computer-aided dispatch (CAD) and digital radio networks',
             'Rapid typing speed (50+ WPM) and precise data entry accuracy',
             'Willingness to work flexible 12-hour shift rotations including nights and weekends'
         ],
         duties: [
-            'Answer 24/7 emergency dispatch line and evaluate client operational threat levels',
-            'Coordinate under 45-minute rapid deployment details for armed tactical units',
-            'Monitor live officer GPS tracking, checkpoint scans, and welfare check-ins',
+            'Answer the emergency dispatch line and evaluate client operational threat levels',
+            'Coordinate rapid deployment details for armed tactical units',
+            'Run officer welfare check-ins throughout each shift',
             'Package timestamped incident evidence logs and route them to client stakeholders'
         ],
         schema: {
             title: 'Command Desk Operations & Tactical Dispatcher',
             description:
-                '24/7 active command operations, tactical officer dispatching, and GPS telemetry monitoring.',
+                'Command desk operations, tactical officer dispatching, and emergency call intake.',
             baseSalary: { minValue: 18, maxValue: 25, unit: 'HOUR' },
             employmentType: 'FULL_TIME'
         }

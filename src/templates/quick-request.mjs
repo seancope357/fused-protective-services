@@ -8,7 +8,7 @@
 import { html } from '../lib/html.mjs';
 import { site } from '../data/site.mjs';
 import { quickRequest } from '../data/quick-request.mjs';
-import { uiIcons } from '../data/icons.mjs';
+import { callLink } from './partials.mjs';
 
 export const quickRequestCard = () => html`
             <section class="qr-card" id="quickRequest" data-quick-request aria-labelledby="qrHeading">
@@ -29,9 +29,7 @@ export const quickRequestCard = () => html`
 
                     <div class="qr-urgent" data-qr-urgent hidden>
                         <p class="qr-urgent__lead"><strong>In danger right now? Call 911 first.</strong></p>
-                        <a class="btn-gold btn-gold--block qr-call" href="tel:${site.phone.e164}">
-                            ${uiIcons.bolt('class="ui-icon ui-icon--lg ui-icon--filled"')} Call Fused dispatch
-                        </a>
+${site.phone.placeholder ? '' : callLink({ className: 'btn-gold btn-gold--block qr-call', label: 'Call Fused dispatch' })}
                         <p class="qr-urgent__or">You can also request a callback below. This form isn’t an emergency response line.</p>
                     </div>
 

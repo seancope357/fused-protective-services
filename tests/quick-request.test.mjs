@@ -111,7 +111,8 @@ test('the hero carries the quick request, one button per situation', () => {
 test('the urgent panel puts 911 and the dispatch line before any form', () => {
     const panel = html.slice(html.indexOf('data-qr-urgent'), html.indexOf('data-qr-urgent') + 1500);
     assert.match(panel, /911/);
-    assert.ok(panel.includes(`tel:${site.phone.e164}`));
+    if (site.phone.placeholder) assert.doesNotMatch(panel, /href="tel:/);
+    else assert.ok(panel.includes(`tel:${site.phone.e164}`));
 });
 
 test('no inline handlers or styles were introduced (CSP)', () => {

@@ -479,6 +479,8 @@ body {
     margin-bottom: 24px;
 }
 
+.form-policy-link { color: var(--text-gold-light); text-decoration: underline; }
+
 .form-assurance {
     display: flex;
     align-items: center;

@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { config } from './config.mjs';
-import { deliver } from './quote-form.mjs';
+import { deliver, withEmergencyGuidance } from './quote-form.mjs';
 import { quickRequestPayload } from './quick-request-payload.mjs';
 
 const reference = () => 'TX-FPS-' + String(Math.floor(1000 + Math.random() * 9000));
@@ -87,11 +87,11 @@ export function initQuickRequest() {
         }, { refCode: reference(), timestamp: new Date().toISOString(), marker: config.quickRequest.marker });
         const result = await deliver(payload);
         submit.disabled = false;
-        if (!result || result.ok === false) {
-            status.textContent = result?.message || 'We could not send your request. Please call dispatch directly.';
+        if (result?.ok !== true) {
+            status.textContent = withEmergencyGuidance(result?.message || 'We could not confirm your request.', current?.emergency);
             return;
         }
-        status.textContent = result.message || `Request received, reference ${result.refCode || payload.refCode}. Dispatch will call you.`;
+        status.textContent = withEmergencyGuidance(result.message || `Request received, reference ${result.refCode || payload.refCode}.`, current?.emergency);
         form.reset();
         form.hidden = true;
         card.classList.add('qr-card--sent');

@@ -220,7 +220,7 @@ function initCandidateForm() {
             status.innerHTML = `
                 <strong>Application Received</strong><br>
                 Candidate Reference: <span style="color: var(--logo-gold-specular); font-family: 'JetBrains Mono', monospace;">${code}</span><br>
-                Your operational profile and TOPS licensing credentials have been sent to Fused Protective Services. You will be contacted at <strong>${data.appPhone}</strong> within 48 business hours.
+                Fused will review your operational profile and TOPS licensing credentials. Keep your reference for your records.
             `;
         }
 

@@ -323,12 +323,12 @@ function check() {
 }
 
 /* Facts Cameron has not supplied yet. Read straight from src/data/site.mjs,
-   so this is deterministic — no clock, no environment, no network. The page
-   itself flags every one of these on every host, production included (see
-   src/styles/components/placeholder.css). */
+   so this is deterministic — no clock, no environment, no network. A pending
+   licence appears as a flag; an unverified number is omitted from the site. */
 function pendingPlaceholders() {
     return [
         site.phone.placeholder && 'phone number (src/data/site.mjs → phone)',
+        !site.phone.placeholder && (!/^\+[1-9]\d{7,14}$/.test(site.phone.e164) || !site.phone.display.trim() || /^\+1\d{3}55501\d{2}$/.test(site.phone.e164)) && 'invalid or reserved phone number (src/data/site.mjs → phone)',
         site.licenseNumber.placeholder && 'DPS licence number (src/data/site.mjs → licenseNumber)'
     ].filter(Boolean);
 }

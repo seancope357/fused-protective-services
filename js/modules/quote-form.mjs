@@ -9,6 +9,7 @@
    ========================================================================== */
 
 import { config } from './config.mjs';
+import { isEmergencyInquiry } from '../../src/data/intake.mjs';
 import { aerialIntent, prepareAerialInquiry, withAerialIntent } from './aerial-inquiry.mjs';
 
 const reference = () => 'TX-FPS-' + String(Math.floor(1000 + Math.random() * 9000));
@@ -39,7 +40,12 @@ export async function deliver(payload) {
     } catch (err) {
         console.warn('[FPS Dispatch] Live endpoint unreachable, backup stored:', err);
     }
-    return { ok: false, message: 'We could not send your request. Please try again or call Fused directly.' };
+    return { ok: false, message: 'We could not confirm your request. Your details are still in the form.' };
+}
+
+export function withEmergencyGuidance(message, emergency) {
+    const guidance = config?.emergencyGuidance;
+    return emergency && guidance && !message.startsWith(guidance) ? `${guidance} ${message}` : message;
 }
 
 export function initQuoteForm() {
@@ -62,19 +68,19 @@ export function initQuoteForm() {
         const payload = { refCode, ...data, timestamp: new Date().toISOString() };
 
         if (status) {
-            status.textContent = 'Transmitting security parameters to operations command...';
+            status.textContent = 'Sending your request…';
         }
 
+        const emergency = isEmergencyInquiry(data.formDivision);
         const result = await deliver(payload);
-        const code = result?.refCode || refCode;
-
-        if (result && result.ok === false) {
-            if (status) status.textContent = result.message || 'We could not transmit your request. Please call our dispatch line directly.';
+        if (result?.ok !== true) {
+            if (status) status.textContent = withEmergencyGuidance(result?.message || 'We could not confirm your request.', emergency);
             return;
         }
-
-        const msg = (inquiry ? `${inquiry.confirmation} Reference: ${code}.` : result?.message) ||
-            `Request received — dispatch reference ${code}. A commanding officer will contact ${data.formPhone} within 2 hours.`;
+        const code = result.refCode || refCode;
+        const msg = !emergency && inquiry && !result.duplicate
+            ? `${inquiry.confirmation} Reference: ${code}.`
+            : withEmergencyGuidance(result.message || `Request received — reference ${code}.`, emergency);
 
         if (status) {
             status.textContent = msg;

@@ -67,7 +67,7 @@ export const legalPages = [
             },
             {
                 heading: 'Contact',
-                body: [`Questions about this policy: ${site.email} · ${site.phone.display}.`]
+                body: [`Questions about this policy: ${site.email}${site.phone.placeholder ? '' : ` · ${site.phone.display}`}.`]
             }
         ]
     },
@@ -121,7 +121,7 @@ export const legalPages = [
             },
             {
                 heading: 'Contact',
-                body: [`${site.email} · ${site.phone.display}`]
+                body: [`${site.email}${site.phone.placeholder ? '' : ` · ${site.phone.display}`}`]
             }
         ]
     },
@@ -144,7 +144,7 @@ export const legalPages = [
             },
             {
                 heading: 'Opting out',
-                body: ['Reply STOP at any time to stop receiving messages. Reply START to resume. Reply HELP for help, or call ' + site.phone.display + '.']
+                body: ['Reply STOP at any time to stop receiving messages. Reply START to resume. Reply HELP for help, or email ' + site.email + '.']
             },
             {
                 heading: 'Costs and carriers',

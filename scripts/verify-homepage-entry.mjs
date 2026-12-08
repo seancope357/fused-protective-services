@@ -111,7 +111,7 @@ try {
     await page.getByRole('link', { name: 'Events & venues' }).click();
     assert.equal(new URL(page.url()).hash, '#quote');
     assert.ok(await page.locator('#securityQuoteForm').isHidden());
-    assert.match(await page.locator('.quote-no-script a').getAttribute('href'), /^tel:/);
+    assert.match(await page.locator('.quote-no-script a').getAttribute('href'), /^(?:tel|mailto):[^\s]+$/);
     await page.goto(base + '/assembly');
     assert.ok(await page.getByAltText('Fused Protective Services gold shield').isVisible());
     assert.ok(await page.locator('#forgeCue').isHidden());

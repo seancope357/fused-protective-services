@@ -28,6 +28,10 @@ function present() {
     const key = state.threat?.recommend ?? state.environment?.recommend ?? 'squad';
     const text = document.getElementById('quizRecommendationText');
     if (text) text.textContent = `Recommended: ${recommendations[key]}`;
+    /* An immediate threat gets 911 and the dispatch line above everything
+       else in the panel, the quote button included (SPEC-018). */
+    const danger = document.getElementById('quizDanger');
+    if (danger) danger.hidden = key !== config.assessment.dangerFor;
     show('quizResult');
 }
 

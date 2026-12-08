@@ -23,7 +23,7 @@ test('the optional assembly has its own scene, a still without scripting, and a 
 
 test('without scripts the detailed quote anchor supplies a direct call and never puts details in a URL', () => {
     const quote = home.slice(home.indexOf('id="quote"'), home.indexOf('id="faq"'));
-    assert.match(quote, /<noscript>[\s\S]*?href="tel:[^"]+"[\s\S]*?<\/noscript>/);
+    assert.match(quote, /<noscript>[\s\S]*?href="(?:tel|mailto):[^"]+"[\s\S]*?<\/noscript>/);
     assert.match(quote, /<form id="securityQuoteForm" method="post"/);
 });
 

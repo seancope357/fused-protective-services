@@ -95,13 +95,31 @@ test('placeholder pending → --verify-release exits 1 and names the field', () 
     });
 });
 
+function setFixturePhone(dir, e164, display) {
+    const path = join(dir, 'src', 'data', 'site.mjs');
+    const before = readFileSync(path, 'utf8');
+    const after = before.replace(/const phone = \{[^}]+\}/, `const phone = { display: '${display}', e164: '${e164}', placeholder: false }`);
+    assert.notEqual(after, before);
+    writeFileSync(path, after);
+}
+
 test('every placeholder supplied → --verify-release exits 0', () => {
     withCheckout((dir) => {
+        setFixturePhone(dir, '+12025554334', '(202) 555-4334');
         assert.equal(run(dir).code, 0);
-
         const { code, out } = run(dir, '--verify-release');
-        assert.equal(code, 0, '--verify-release must pass once no placeholder remains');
+        assert.equal(code, 0, out);
         assert.match(out, /Release gate passed/);
+    });
+});
+
+test('the reserved phone range cannot pass the release gate even with the placeholder flag cleared', () => {
+    withCheckout((dir) => {
+        setFixturePhone(dir, '+12025550110', '(202) 555-0110');
+        assert.equal(run(dir).code, 0);
+        const { code, out } = run(dir, '--verify-release');
+        assert.equal(code, 1);
+        assert.match(out, /invalid or reserved phone number/);
     });
 });
 

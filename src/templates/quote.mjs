@@ -26,12 +26,12 @@ export const quote = () => html`
 <div data-quote-intro>${sectionHead({
     tag: 'Direct Operational Booking',
     title: 'Request a Security Detail Quote',
-    desc: 'Submit your coverage parameters below. Our operations command will review your requirements and respond with a formal quote within 2 hours.'
+    desc: 'Tell us where and when you need coverage. Fused will review your request and contact you about the next steps.'
 })}</div>
 
             <div class="form-shell" data-reveal>
                 <noscript>
-                    <p class="quote-no-script">Online requests need JavaScript. ${callLink({ label: 'Call Fused for a quote' })}.</p>
+                    <p class="quote-no-script">Online requests need JavaScript. ${callLink({ label: 'Call Fused for a quote', emailLabel: 'Email Fused for a quote' })}.</p>
                 </noscript>
                 <form id="securityQuoteForm" method="post" novalidate>
                     <div class="form-row-2col">
@@ -84,7 +84,7 @@ ${field({ id: 'formSchedule', label: 'Estimated Shift Schedule & Date(s)', place
                         Submit Confidential Security Request
                     </button>
                     <p class="form-assurance">
-                        ${uiIcons.lock('class="ui-icon"')} All inquiries are protected under attorney-client and private security non-disclosure standards.
+                        ${uiIcons.lock('class="ui-icon"')} <span>Read our <a class="form-policy-link" href="privacy">Privacy Policy</a> for how Fused uses your request details.</span>
                     </p>
                     <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
                 </form>

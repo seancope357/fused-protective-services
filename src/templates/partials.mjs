@@ -22,7 +22,7 @@ export const sectionHead = ({ tag, title, desc }) => html`
 export const placeholderFlag = (fact, what) =>
     fact?.placeholder ? html`<span class="placeholder-flag" role="note">Placeholder ${what}</span>` : '';
 
-/** The 24/7 line. One definition, so the label and the href cannot diverge. */
-export const callLink = ({ className, label, iconClass = '' }) => html`<a href="tel:${site.phone.e164}" class="${className}"${site.phone.placeholder ? ' data-placeholder="phone"' : ''}>
-                    ${uiIcons.phone(iconClass ? `class="ui-icon ${iconClass}"` : '')} ${label ?? site.phone.display}
-                </a>${placeholderFlag(site.phone, 'phone')}`;
+/** Use the published email until the dispatch phone is verified. */
+export const callLink = ({ className = '', label, emailLabel = 'Email Fused', iconClass = '' }) => site.phone.placeholder
+    ? html`<a href="mailto:${site.email}" class="${className}">${emailLabel}</a>`
+    : html`<a href="tel:${site.phone.e164}" class="${className}">${uiIcons.phone(iconClass ? `class="ui-icon ${iconClass}"` : '')} ${label ?? site.phone.display}</a>`;

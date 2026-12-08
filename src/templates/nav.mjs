@@ -23,7 +23,7 @@ export const drawer = (isCareers = false) => html`
         })}
 
         <div class="drawer-foot">
-            ${callLink({ className: 'btn-gold btn-gold--block', label: 'Call 24/7 Command Desk' })}
+            ${callLink({ className: 'btn-gold btn-gold--block', label: 'Call Dispatch' })}
         </div>
     </div>`;
 

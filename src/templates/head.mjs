@@ -42,7 +42,7 @@ const structuredData = () => ({
             logo: `${site.url}/${site.icons.large}`,
             image: `${site.url}/${site.ogCard.path}`,
             description: site.seo.organizationDescription,
-            telephone: site.phone.e164,
+            ...(site.phone.placeholder ? {} : { telephone: site.phone.e164 }),
             email: site.email,
             identifier: {
                 '@type': 'PropertyValue',

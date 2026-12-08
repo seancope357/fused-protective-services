@@ -68,13 +68,12 @@ export const divisions = [
         code: 'DIV-03 // PATROL',
         icon: 'commercial',
         spineTitle: 'COMMERCIAL PROPERTY',
-        badge: 'GPS CHECKPOINT VERIFIED',
+        badge: 'MARKED MOBILE PATROL',
         heading: 'Commercial Property & Asset Patrol',
         description:
             'Marked mobile cruiser patrols and dedicated static guard posts deterring vandalism, trespassing, and liability risks across office complexes, retail centers, and automotive dealerships.',
         checklist: [
             'High-Visibility Marked Patrol Cruisers',
-            'Timestamped GPS Checkpoint Scans',
             'After-Hours Lockup & Perimeter Sweep',
             'Trespass Warning Enforcement & Police Liaison'
         ],
@@ -95,8 +94,8 @@ export const divisions = [
         description:
             'Heavy machinery defense, copper/material loss prevention, and strict sub-contractor gate management for active commercial and residential building developments.',
         checklist: [
-            '24/7 Gate Access Log Management',
-            'Thermal Night Patrol & Perimeter Defense',
+            'Gate Access Log Management',
+            'Night Patrol & Perimeter Defense',
             'Heavy Tool & Copper Theft Deterrence',
             'Direct Coordination with Local Law Enforcement'
         ],
@@ -104,7 +103,7 @@ export const divisions = [
         schema: {
             name: 'Construction Site Security & Asset Defense',
             description:
-                'Gate access control, thermal night patrol, and equipment loss prevention for active development sites.'
+                'Gate access control, night patrol, and equipment loss prevention for active development sites.'
         }
     },
     {
@@ -134,13 +133,12 @@ export const divisions = [
         code: 'DIV-06 // RAPID',
         icon: 'emergency',
         spineTitle: 'EMERGENCY TACTICAL',
-        badge: 'UNDER 45-MIN DISPATCH',
+        badge: 'URGENT THREAT RESPONSE',
         badgeTone: 'urgent',
         heading: 'Emergency Tactical Dispatch',
         description:
             'Immediate short-term deployment of commissioned armed officers for urgent workplace violence threats, high-risk employee terminations, or sudden property vulnerabilities.',
         checklist: [
-            'Under 45-Minute Rapid Urban Dispatch',
             'High-Threat Armed Deterrence Units',
             'Workplace Termination Standing Detail',
             'Short-Term Physical Asset Lockdowns'
@@ -149,7 +147,7 @@ export const divisions = [
         schema: {
             name: 'Emergency Tactical Dispatch',
             description:
-                'Rapid under 45-minute on-demand armed officer deployment for high-risk threats and property vulnerabilities.'
+                'Short-notice armed officer deployment for high-risk threats and property vulnerabilities.'
         }
     },
     {

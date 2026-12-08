@@ -2,6 +2,14 @@
 
 Updated: 2026-11-26. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
 
+## Guest intake launch release candidate
+
+Built on the verified service-first marketing site. A repeat is acknowledged only after the original reference is found in storage for the same environment. A reservation by itself returns a clear unconfirmed state and sends no duplicate alert. Visitor email is sent only after delivery to the business succeeds. The existing retry window, rate limit, owner transports, portal, and hosted database schema are unchanged. An unconfirmed request can be retried once the existing window has passed.
+
+Removed fixed callback and dispatch promises, unsupported insurance/tracking claims, and the quote-form privilege claim from the marketing surface. Immediate-danger guidance leads with 911. The reserved phone is not published by this candidate; general contact falls back to email and the release gate blocks until a real number is supplied. Planned close protection’s database priority is still the old rule; changing it is a separate migration, not included here.
+
+Before production: Cameron supplies the published number, hours and backup recipient; verify the number from an outside phone; clear draft terms/privacy with counsel; run the explicitly authorized labeled phone-to-portal rehearsal. Do not merge through `main` as a substitute for a site-only promotion until the ahead-of-main portal deployment is reconciled. A protected Preview may share the hosted database, so do not submit test leads there.
+
 ## Marketing homepage — service-first entry (2026-12-07)
 
 The public homepage leads with the existing quick-request flow rather than the

@@ -10,7 +10,7 @@
 import { html, json } from '../lib/html.mjs';
 import { site } from '../data/site.mjs';
 import { aerial } from '../data/aerial.mjs';
-import { armedPreferences } from '../data/intake.mjs';
+import { armedPreferences, emergencyGuidance } from '../data/intake.mjs';
 import { assessment, recommendations } from '../data/assessment.mjs';
 import { tiers, defaultTier } from '../data/estimator.mjs';
 import { quickRequestClient } from '../data/quick-request.mjs';
@@ -34,6 +34,7 @@ import { dispatchBar, footer } from './footer.mjs';
     are how this island's contract drifts. */
 const clientConfig = () => ({
     site: { productionHosts: site.productionHosts },
+    emergencyGuidance,
     quickRequest: quickRequestClient(),
     aerialInquiry: { ...aerial.inquiry, armedPreference: armedPreferences[aerial.inquiry.armedPreference] },
     assessment: {
