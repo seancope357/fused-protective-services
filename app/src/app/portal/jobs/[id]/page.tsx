@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getJob, getClient, getSite, listShifts, listInvoicesForJob, listClients, listAllSites, getReviewByJob } from '@/lib/domain/queries';
+import { getJob, getClient, getSite, listShifts, listInvoicesForJob, listClients, listAllSites, getReviewByJob, listAssignmentsForJob, listAssignableOfficers, listShiftPay } from '@/lib/domain/queries';
 import { PageHead, Badge, Money, Field, Empty, Disclosure } from '@/components/ui';
 import { DataTable, type Column } from '@/components/data-table';
 import { StatusFromSearch, type SearchStatus } from '@/components/status-from-search';
@@ -13,6 +13,9 @@ import { isoToLocal } from '@/lib/actions/util';
 import { lineCents } from '@/lib/money';
 import { timelineFor } from '@/lib/domain/timeline';
 import { Timeline } from '@/components/timeline';
+import { ShiftStaffing, CoverageBadge } from '@/components/shift-staffing';
+import { coverageForShifts } from '@/lib/domain/coverage';
+import { JobMargin } from '@/components/job-margin';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,9 +28,15 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     const { id } = await params;
     const job = await getJob(id);
     if (!job) notFound();
-    const [client, site, shifts, invoices, clients, sites, review] = await Promise.all([
-        getClient(job.client_id), getSite(job.site_id), listShifts(id), listInvoicesForJob(id), listClients(), listAllSites(), getReviewByJob(id)
+    const [client, site, shifts, invoices, clients, sites, review, assignments, assignable] = await Promise.all([
+        getClient(job.client_id), getSite(job.site_id), listShifts(id), listInvoicesForJob(id), listClients(), listAllSites(), getReviewByJob(id),
+        listAssignmentsForJob(id), listAssignableOfficers()
     ]);
+    /* SPEC-020 — officer pay, from the staff-only table (never the shifts row). */
+    const payByShift = await listShiftPay(shifts.map((s) => s.id));
+    /* SPEC-014 — coverage per shift, derived on every render (never stored). */
+    const coverage = new Map(coverageForShifts(shifts, assignments).map((c) => [c.shift_id, c]));
+    const shortNext = (s: { id: string }) => (coverage.get(s.id)?.short_by ?? 0) > 0;
     const billable = shifts.filter((s) => s.status !== 'cancelled');
     /* A standing detail can carry dozens of shifts; on a phone that is a scroll of
        cards. Lead with the next few that have not ended; the rest sit collapsed. */
@@ -53,9 +62,17 @@ export default async function JobPage({ params, searchParams }: { params: Promis
         // Shifts have no page of their own: the start is the card title, not a link.
         { key: 'start', header: 'Start', primary: true, cell: (s) => <span className="mono">{fmtDateTime(s.starts_at)}</span> },
         { key: 'end', header: 'End', cell: (s) => <span className="mono small">{fmtTime(s.ends_at)}</span> },
-        { key: 'officers', header: 'Officers', num: true, cell: (s) => s.officers_required },
+        {
+            key: 'staffed',
+            header: 'Staffed',
+            cell: (s) => {
+                const c = coverage.get(s.id);
+                return c ? <CoverageBadge assigned={c.assigned} required={c.officers_required} /> : <span className="small muted">—</span>;
+            }
+        },
         { key: 'level', header: 'Level', cell: (s) => <span className="small">{armedLevels.find((l) => l.id === s.armed_level)?.label ?? s.armed_level}</span> },
-        { key: 'rate', header: 'Rate', num: true, hide: 'phone', cell: (s) => <Money cents={s.bill_rate_cents} /> },
+        { key: 'rate', header: 'Bill rate', num: true, hide: 'phone', cell: (s) => <Money cents={s.bill_rate_cents} /> },
+        { key: 'pay', header: 'Officer pay', num: true, hide: 'phone', cell: (s) => (payByShift.has(s.id) ? <Money cents={payByShift.get(s.id)!} /> : <span className="small muted">Not set</span>) },
         { key: 'status', header: 'Status', cell: (s) => <Badge status={s.status} /> },
         ...(open ? [{
             key: 'actions',
@@ -120,12 +137,28 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                                 <Field id="s_end" label="Ends"><input id="s_end" name="ends_at" type="datetime-local" defaultValue={isoToLocal(job.ends_at)} required /></Field>
                                 <Field id="s_off" label="Officers"><input id="s_off" name="officers_required" type="number" inputMode="numeric" min={1} defaultValue={shifts[0]?.officers_required ?? 2} enterKeyHint="next" /></Field>
                                 <Field id="s_lvl" label="Level"><select id="s_lvl" name="armed_level" defaultValue={shifts[0]?.armed_level ?? 'level-3'}>{armedLevels.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></Field>
-                                <Field id="s_rate" label="Rate $/hr"><input id="s_rate" name="bill_rate" type="number" inputMode="decimal" step={0.01} defaultValue={((shifts[0]?.bill_rate_cents ?? armedLevels[1].rateCents!) / 100).toFixed(2)} enterKeyHint="done" /></Field>
+                                <Field id="s_rate" label="Bill rate $/hr"><input id="s_rate" name="bill_rate" type="number" inputMode="decimal" step={0.01} defaultValue={((shifts[0]?.bill_rate_cents ?? armedLevels[1].rateCents!) / 100).toFixed(2)} enterKeyHint="next" /></Field>
+                                <Field id="s_pay" label="Officer pay $/hr" hint="What you pay each officer per hour. Staff only; used for job margin. Leave empty if not decided."><input id="s_pay" name="pay_rate" type="number" inputMode="decimal" min={0} step={0.01} aria-describedby="s_pay-hint" enterKeyHint="done" /></Field>
                                 <div className="row span-2"><button className="btn btn--ghost" type="submit">Add shift</button></div>
                             </form>
                         </Disclosure>
                     ) : null}
                 </section>
+
+                {shifts.length ? (
+                    <section className="card" aria-labelledby="h-staffing">
+                        <div className="card__title">
+                            <h2 id="h-staffing">Staffing</h2>
+                            <span className="small muted">{nextShifts.filter(shortNext).length ? `${nextShifts.filter(shortNext).length} of the next ${nextShifts.length} short-staffed` : 'Next shifts covered'}</span>
+                        </div>
+                        <ShiftStaffing jobId={id} shifts={nextShifts} assignments={assignments} officers={assignable} editable={open} />
+                        {nextShifts.length < shifts.length ? (
+                            <Disclosure summary={`Staff all ${shifts.length} shifts`} className="mt-4">
+                                <ShiftStaffing jobId={id} shifts={shifts} assignments={assignments} officers={assignable} editable={open} />
+                            </Disclosure>
+                        ) : null}
+                    </section>
+                ) : null}
 
                 <section className="card">
                     <h2 className="mb-2">On site</h2>
@@ -159,6 +192,8 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                         <form action={generateInvoiceFromJob}><input type="hidden" name="job_id" value={id} /><input type="hidden" name="kind" value={finalKind} /><button className="btn btn--ghost" type="submit">{hasDeposit ? 'Generate balance invoice' : 'Generate invoice from shifts'}</button></form>
                     </div>
                 </section>
+
+                <JobMargin jobId={id} />
 
                 {open ? (
                     <section className="card">

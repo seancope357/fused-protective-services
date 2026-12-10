@@ -1,8 +1,33 @@
 # Progress Tracker
 
-Updated: 2026-11-26. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
+Updated: 2026-12-10. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
 
 ## Current Phase
+
+**2026-12-10: Password-confirmed Staff invitations live on the portal.** The Settings action requires a ready Owner session, checks the owner’s password without replacing the active session, and provisions only Staff. The named exception is configured for both approved owner IDs on `dpl_DMeQHMuQRhT9duDxuEPdxCdDkFcZ`; any verified authenticator still applies. Browser/Auth/Mailpit QA covered both owners, rejected incorrect passwords before mutation, and confirmed Staff account creation and invite mail. The live alias uses hosted Auth and keeps Settings protected; no live test invite was sent. Marketing remained unchanged. Rollback: `dpl_5BwbH2QqLMbVAEwcvSQTDgD7Lktr`. Verified Sean’s Supabase Site URL now matches the portal; the redirect allowlist is empty and custom SMTP is unset, so Forgot Password remains disabled. Sean’s authenticator was not removed.
+
+**2026-12-10: Password-first owner and staff entry (local).** `/login` defaults to the password-manager-compatible form. Clients and officers retain their dedicated email sign-in; existing owner email sign-in remains available during rollout. MFA is unchanged for regular sign-in. Owner Settings sends a one-time onboarding link instead of exposing a temporary password. Supabase password recovery is still off in hosted production pending mailer and redirect settings; leave `STAFF_PASSWORD_ONLY` unset until both owners and hosted recovery pass the checks in RUNBOOK §6. No production changes in this slice.
+
+**2026-12-10: Cameron’s account-only exception live.** Browser-tested locally with real Supabase Auth and captured mail: setup email → password required before protected pages → dashboard → fresh password sign-in; another owner still needs MFA. Promoted only `fused-portal` to `dpl_GRd4tYc8MPaKNMTFgSetsW7FjBov` (rollback `dpl_Da8RjheTownQN38fKuxp72vLm42A`), with `PORTAL_PASSWORD_ONLY_OWNER_ID` passed as a runtime variable on that deployment only. The marketing alias stayed on `dpl_EbhrbsryLfKNDxiQLn2odFmPMZn2`. ~~Keep the portal override on subsequent releases~~ — resolved 20:15 UTC: `PORTAL_PASSWORD_ONLY_OWNER_ID` (Cameron + Sean) is now in the `fused-portal` project env, Production, non-sensitive, read back; every future deploy carries it. A fresh link to `/portal/welcome` was accepted by Resend at 19:37:06 UTC; Cameron’s completion is not yet verified. **Update 20:10 UTC:** that link never worked — clicks at 19:39–19:44 hit `dpl_GRd4…` (loopback Supabase URL → `verifyOtp failed: fetch failed` → misleading "expired" notice), which prompted four more `/login` link requests (19:40–19:44), each cancelling the last. Cameron (`dispatch@`, `must_change_password=true`, no factor) was still at last sign-in 18:51. One new link was sent from the live `/login?as=link&next=/portal/welcome` form on `dpl_DMeQ…`; Resend accepted it 20:10:47 UTC, one token pending, expires 21:10 UTC. Flow: link → `/portal/welcome` → set password → `/portal`. Do not request another link until he has tried this one: any new request cancels it. Hosted Forgot Password is still off; keep the transition email-link path. No Supabase Auth settings or Git refs were changed by release.
+
+**2026-12-10: Production sign-in callback repair.** A shell-exported QA `NEXT_PUBLIC_SUPABASE_URL` overrode Vercel’s pulled configuration in the first artifact; fresh emails were generated against hosted Auth but callbacks hit loopback and showed a misleading expired-link notice. Rebuilt in a sanitized process and audited bundles (hosted endpoint present; no loopback), then promoted `dpl_5BwbH2QqLMbVAEwcvSQTDgD7Lktr` to the portal only. Verified the hosted endpoint on the live domain and a synthetic callback reaching Auth; did not consume either owner’s pending link. Roll back to the pre-change `dpl_Da8RjheTownQN38fKuxp72vLm42A`, not the broken intermediate deploy.
+
+**2026-11-26: SPEC-014 finished on `feat/spec-014-roster`** (local commits, not pushed). Roster,
+assign/unassign on `/portal/jobs/[id]` with the duplicate and overlap rules in operator wording,
+`assigned / required` per shift, Staffing column on `/portal/jobs`, Short-staffed card on Today,
+audited (migration `20261007010000`, applied to the LOCAL stack only — hosted must get it before
+or with the deploy). Seed has 7 officers and a covered/short mix. SPEC-021 (officer "My shifts")
+is the next commit on the same branch: `/officer` now shows the next shift, 14 days ahead and recent
+history through the officer's own RLS session, read-only. Open: officers cannot read `sites`, so
+the address shows a plain "ask dispatch" line until Sean/Cameron decide on a `sites_officer_read`
+policy (SPEC-021 open decision 1). Nothing pushed; hosted Supabase untouched.
+**2026-11-26: SPEC-022 portal entry built** on `feat/portal-entry` (local, not pushed).
+Signed-in visitors on `/login` keep `next` and skip the form. The method choice is a radio
+group with a `?as=staff` deep link that remembers the last choice. Magic-link and reset
+requests show the address, the lifetime and a Resend countdown that the server enforces.
+MFA submits at the sixth digit. Staff password recovery is email → MFA → new password.
+Before it works on the hosted project, Sean must set the Supabase Auth settings in
+RUNBOOK §6a.
 
 **2026-11-26: spec-driven pass started.** The ordered steps are in
 [`specs/WORKSHEET.md`](../specs/WORKSHEET.md), run one per loop with
@@ -15,6 +40,13 @@ Updated: 2026-11-26. This file tracks the current implementation unit; [PROGRESS
   Production now returns 404 for every internal path.
 - W3: SPEC-004 merged (#17). Health checks are in, with the dead-man's switch at 26 h / 50 h for the daily cron.
 - Next up is W4 (the claims guardrail). It needs Sean's call: confirm the claims or remove the copy.
+- W6: SPEC-019 built on `feat/owner-insights` (local commit only). Today shows median/slowest first
+  response over 30 days of production leads against the promise, now stated once in
+  `src/data/intake.mjs` (`responseWindows`); generated output unchanged.
+- W7: SPEC-020 built on the same branch. `/portal/jobs/[id]` has a Margin block and `/portal/jobs` a
+  desktop Margin column. Billed is per shift: the issued invoice line where one exists, otherwise
+  `linesFromShifts`. A missing pay rate shows "Pay rate not set", never $0. Open: no portal form
+  writes `pay_rate_cents` yet (SPEC-020 open decision 3).
 
 **2026-10-20 — Public design and aerial protection release handoff.**
 Sean authorized committing and pushing the reviewed changes to GitHub `main` on 2026-10-20.

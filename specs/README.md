@@ -27,11 +27,15 @@ has nothing unbuilt in its `Depends on` line.
 | [011](SPEC-011-incident-and-restore.md) | Incident, rollback and restore drill | D4, D8 | S | — | ◐ **Docs done**, drill unrun (Sean) |
 | [012](SPEC-012-portal-mobile-first.md) | Portal mobile-first, ready for Cameron | F1 | L | — | ✅ **Done** on `feat/portal-mobile-first` (Cameron's first sign-in proves criterion 8) |
 | [013](SPEC-013-telegram-owner-alerts.md) | Free owner alerts over Telegram | B3 | M | — | ⏸ **Parked 2026-10-07** — WIP on `feat/telegram-owner-alerts`, does not typecheck |
-| [014](SPEC-014-officers-roster-and-coverage.md) | Officers roster, assignment, coverage | — | L | — | **Ready** (post-launch ops) |
+| [014](SPEC-014-officers-roster-and-coverage.md) | Officers roster, assignment, coverage | — | L | — | ✅ **Done** on `feat/spec-014-roster` (local, unmerged; migration `20261007010000` local only) |
 | [015](SPEC-015-license-expiry.md) | DPS licence expiry alerts + guard | — | S | 014 | **Ready** (post-launch ops) |
 | 016 | Owner-editable DPS licence (documents) | — | S | — | ⏸ **Parked**: local branch `feat/spec-016-owner-editable-licence` only, never pushed; Sean decides land or delete |
 | [017](SPEC-017-public-surface.md) | Marketing site serves only public files | E | S | — | ✅ **Done**: #15; production internal paths 404 (2026-11-26) |
+| [021](SPEC-021-officer-my-shifts.md) | Officer home: "My shifts" (read-only) | — | S | 014 | ✅ **Done** on `feat/spec-014-roster` (separate commit; site address awaits an RLS decision — open decision 1) |
 | 018 | Claims guardrail + honest emergency confirmation | — | S | 017 | **Ready**: spec not yet written ([WORKSHEET](WORKSHEET.md) W4) |
+| [019](SPEC-019-response-time.md) | Response time vs the site's promise, on Today | — | S | — | ◐ **Built** on `feat/owner-insights` (local commit, not pushed; W6) |
+| [020](SPEC-020-job-margin.md) | Job margin: billed minus labour, per job | — | S | — | ◐ **Built** on `feat/owner-insights` (local commit, not pushed; W7). Pay-rate input still to add |
+| [022](SPEC-022-portal-entry.md) | Portal entry: sign-in, links, two-factor, recovery | F1 | M | 012 | ◐ **Built** on `feat/portal-entry` (local commits; hosted Supabase settings are Sean's — RUNBOOK §6a) |
 
 **Run order (2026-11-26):** follow [`WORKSHEET.md`](WORKSHEET.md) one step per loop, using [`PASS-PROMPT.md`](PASS-PROMPT.md). It supersedes "lowest-numbered Ready spec" for this pass. SPEC-004 is re-cut (W3) because PR #12 conflicts with main and assumes an hourly cron, and the cron is now daily.
 

@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { evaluateSession, evaluateMfa, isMfaExempt, needsInitialPassword, SESSION } from '@/lib/security/policy';
+import { evaluateSession, evaluateMfa, isMfaExempt, matchesPasswordOnlyOwner, needsInitialPassword, SESSION } from '@/lib/security/policy';
 
 const PROTECTED = ['/portal', '/client', '/officer'];
 const MARK_START = 'fps_session_start';
@@ -66,27 +66,34 @@ export async function updateSession(request: NextRequest) {
     if (verdict === 'fresh') response.cookies.set(MARK_START, String(now), { ...cookieOpts, maxAge: SESSION.absoluteMs / 1000 });
     response.cookies.set(MARK_SEEN, String(now), { ...cookieOpts, maxAge: SESSION.idleMs / 1000 });
 
-    if (path === '/login') return redirect(request, '/');
+    /* /login decides for a signed-in visitor itself (SPEC-022): it knows the
+       role, keeps `next`, and can show a notice instead of looping when the
+       account has no profile or no client link. */
 
     /* ---- MFA for staff ---- */
     if ((isProtected(path) || path === '/') && !isMfaExempt(path)) {
         const cached = request.cookies.get(MFA_OK)?.value;
         const aal = typeof claims.aal === 'string' ? claims.aal : 'aal1';
-        if (cached !== aal) {
+        const userId = String(claims.sub);
+        const passwordOnlyIds = process.env.PORTAL_PASSWORD_ONLY_OWNER_ID;
+        if (cached !== aal || (aal === 'aal1' && matchesPasswordOnlyOwner('owner', userId, passwordOnlyIds))) {
             const [{ data: profile }, { data: factors }] = await Promise.all([
-                supabase.from('profiles').select('role').eq('id', String(claims.sub)).maybeSingle(),
+                supabase.from('profiles').select('role').eq('id', userId).maybeSingle(),
                 supabase.auth.mfa.listFactors()
             ]);
             const state = {
                 role: profile?.role ?? null,
-                hasVerifiedFactor: Boolean(factors?.totp?.some((f) => f.status === 'verified')),
-                currentLevel: aal,
+                userId,
+                hasVerifiedFactor: factors?.all.some((f) => f.status === 'verified') ?? null,
+                currentLevel: typeof claims.aal === 'string' ? claims.aal : null,
                 nextLevel: null
             };
-            const mfa = evaluateMfa(state);
+            const mfa = evaluateMfa(state, passwordOnlyIds);
             if (mfa === 'challenge') return redirect(request, '/login/mfa', { next: path });
             if (mfa === 'enroll') return redirect(request, '/portal/security', { enroll: '1' });
-            response.cookies.set(MFA_OK, aal, { ...cookieOpts, maxAge: MFA_OK_TTL_S });
+            // Never cache the exception: removing it or enrolling a factor takes effect on the next request.
+            if (aal === 'aal1' && matchesPasswordOnlyOwner(state.role, userId, passwordOnlyIds)) response.cookies.delete(MFA_OK);
+            else response.cookies.set(MFA_OK, aal, { ...cookieOpts, maxAge: MFA_OK_TTL_S });
         }
     }
 

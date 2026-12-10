@@ -15,3 +15,16 @@ export const armedPreferences = {
 
 /** Order shown in the quote form's Armed / Unarmed Preference select. */
 export const armedPreferenceOrder = ['armed', 'unarmed', 'mixed', 'recommend'];
+
+/* The first-response promise. The quote section, the confirmation the API
+   returns, the confirmation email and the owner alert all state it, and the
+   portal measures against it (SPEC-019), so it is stated once, here. `label`
+   is the exact wording the site prints; `minutes` is what the portal counts.
+   An emergency request is promised the shorter window. */
+export const responseWindows = {
+    standard: { minutes: 120, label: '2 hours' },
+    emergency: { minutes: 45, label: '45 minutes' }
+};
+
+/** The window a lead of this priority was promised. */
+export const responseWindowFor = (priority) => (priority === 'emergency' ? responseWindows.emergency : responseWindows.standard);

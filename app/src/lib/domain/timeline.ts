@@ -102,10 +102,11 @@ export function entityHref(entityType: string, id: string, parentId?: string | n
         case 'job': return `/portal/jobs/${id}`;
         case 'invoice': return `/portal/invoices/${id}`;
         case 'candidate': return `/portal/candidates/${id}`;
+        case 'officer': return `/portal/officers/${id}`;
         case 'setting': return '/portal/settings';
         case 'site': return parentId ? `/portal/clients/${parentId}` : null;
         case 'proposal': return parentId ? `/portal/quotes/${parentId}` : null;
-        case 'shift': case 'review': return parentId ? `/portal/jobs/${parentId}` : null;
+        case 'shift': case 'review': case 'shift_assignment': case 'shift_pay': return parentId ? `/portal/jobs/${parentId}` : null;
         case 'payment': return parentId ? `/portal/invoices/${parentId}` : null;
         default: return null;
     }

@@ -62,6 +62,7 @@ export function JobFields({ job, clients, sites, clientId }: { job?: Job | null;
                         <select id="armed_level" name="armed_level" defaultValue="level-3">{armedLevels.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select>
                     </Field>
                     <Field id="bill_rate" label="Bill rate $/hr"><input id="bill_rate" name="bill_rate" type="number" inputMode="decimal" min={0} step={0.01} defaultValue={(armedLevels[1].rateCents! / 100).toFixed(2)} enterKeyHint="next" /></Field>
+                    <Field id="pay_rate" label="Officer pay $/hr" hint="What you pay each officer per hour, applied to every shift. Staff only; used for job margin. Leave empty if not decided."><input id="pay_rate" name="pay_rate" type="number" inputMode="decimal" min={0} step={0.01} aria-describedby="pay_rate-hint" enterKeyHint="next" /></Field>
                 </>
             ) : null}
             <Field id="arrival_window" label="Arrival window (in the brief)"><input id="arrival_window" name="arrival_window" defaultValue={j?.arrival_window ?? 'Officers arrive 30 minutes before start'} enterKeyHint="next" /></Field>

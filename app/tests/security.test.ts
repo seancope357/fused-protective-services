@@ -30,6 +30,27 @@ describe('MFA policy', () => {
         expect(evaluateMfa({ role: 'staff', hasVerifiedFactor: true, currentLevel: 'aal1', nextLevel: 'aal2' })).toBe('challenge');
         expect(evaluateMfa({ role: 'owner', hasVerifiedFactor: true, currentLevel: 'aal2', nextLevel: 'aal2' })).toBe('ok');
     });
+    it('accepts either explicitly configured owner but does not add a third', () => {
+        const first = '9c48aa91-1dbd-4047-94cf-335be4c302c4';
+        const second = 'a33fb753-10a5-4ef9-94c7-03c70a8b8fb1';
+        const third = '7f34a024-da8f-455b-b4b3-20a61c25c705';
+        const state = { role: 'owner', userId: first, hasVerifiedFactor: false, currentLevel: 'aal1', nextLevel: null };
+        expect(evaluateMfa(state, `${first}, ${second}`)).toBe('ok');
+        expect(evaluateMfa({ ...state, userId: second }, `${first}, ${second}`)).toBe('ok');
+        expect(evaluateMfa({ ...state, userId: third }, `${first}, ${second}`)).toBe('enroll');
+        expect(evaluateMfa(state, `${first},${second},${third}`)).toBe('enroll');
+    });
+    it('an owner exception never bypasses an existing verified factor or missing Auth evidence', () => {
+        const id = '9c48aa91-1dbd-4047-94cf-335be4c302c4';
+        const state = { role: 'owner', userId: id, hasVerifiedFactor: false, currentLevel: 'aal1', nextLevel: null };
+        expect(evaluateMfa(state, id)).toBe('ok');
+        expect(evaluateMfa(state)).toBe('enroll');
+        expect(evaluateMfa({ ...state, userId: 'a33fb753-10a5-4ef9-94c7-03c70a8b8fb1' }, id)).toBe('enroll');
+        expect(evaluateMfa({ ...state, role: 'staff' }, id)).toBe('enroll');
+        expect(evaluateMfa({ ...state, hasVerifiedFactor: null }, id)).toBe('enroll');
+        expect(evaluateMfa({ ...state, currentLevel: null }, id)).toBe('enroll');
+        expect(evaluateMfa({ ...state, hasVerifiedFactor: true }, id)).toBe('challenge');
+    });
     it('exempt paths let an unenrolled or unchallenged staff user reach enrollment and the challenge', () => {
         expect(isMfaExempt('/portal/security')).toBe(true);
         expect(isMfaExempt('/login/mfa')).toBe(true);

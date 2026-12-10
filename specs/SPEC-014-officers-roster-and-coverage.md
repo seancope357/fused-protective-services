@@ -74,6 +74,29 @@ Follow the shapes the portal already uses; this spec should look like it was alw
 - **No migration is expected.** If one proves necessary (e.g. an index on
   `shift_assignments.shift_id`), it is additive and forward-only per invariant 9.
 
+> **Amended during implementation (2026-10-07).** A migration *is* required, and the
+> original claim above was wrong. `officers` and `shift_assignments` carry **no audit
+> trigger**: `20260910000009_audit_log.sql` attached `audit_row_change()` to the eleven
+> tables that existed then, and the ATS migration added `candidate_applications`. These
+> two were skipped because nothing could write to them. Acceptance 1 and 4 require audited
+> changes, so `20261007010000_audit_officers_assignments.sql` attaches the trigger to both.
+> Verified against the running database: RLS on both tables already exists and is correct
+> (`officers_staff_all` / `officers_self_read`, `assignments_staff_all` /
+> `assignments_officer_read` / `assignments_officer_clock`) and needs no change.
+
+> **Amended during implementation (2026-11-26, finishing pass).**
+> - The audit migration now also re-declares `audit_row_change()` (as
+>   `20260914120000_candidates_ats.sql` did) so the trail reads as operator text:
+>   `officers` → entity `officer` labelled by `full_name`; `shift_assignments` →
+>   `shift_assignment`, parented to the shift's **job** (it lands on the job timeline) and
+>   summarised "Assigned / Removed <officer> … a shift". Without this the Activity feed read
+>   "Created officers officers" and assignments were unlinked.
+> - Acceptance 7: `jobs` and `shifts` carry no `source_env` (only the intake tables do,
+>   SPEC-002 — see `gettingStartedFacts` in `queries.ts`), so every shift is a production
+>   row and coverage needs no extra filter. Recorded here rather than invented as a filter.
+> - The jobs-list indicator counts only shifts that have **not ended**: a standing detail's
+>   past nights are history, not a gap Cameron can still fill.
+
 ## Acceptance
 
 1. An officer can be created, edited and deactivated from `/portal/officers`; every change
@@ -85,8 +108,10 @@ Follow the shapes the portal already uses; this spec should look like it was alw
 4. An officer can be assigned to, and removed from, a shift; the action is audited and the
    coverage figure updates on the next render.
 5. Today shows a **Short-staffed** card listing jobs in the next 7 days that are not fully
-   assigned, and shows nothing when every upcoming shift is covered — the empty state
-   reads like the existing `Empty` components, not a zero.
+   assigned. When every upcoming shift is covered the card is **not rendered at all** —
+   Today surfaces problems, and a permanent "0 short" line is noise. *(Amended during
+   implementation: the original wording asked for both "shows nothing" and an `Empty`
+   state, which contradict each other.)*
 6. The same officer cannot be assigned twice to one shift, nor to two shifts whose times
    overlap; the attempt fails with operator wording, not a database error string.
 7. Coverage counts production rows only, consistent with SPEC-002 and with how Today

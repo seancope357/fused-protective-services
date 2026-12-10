@@ -71,6 +71,11 @@ anything new. Expect to find three small things; that is the point.
 
 ### 1 · Officers roster, shift assignment, and coverage — **SPEC-014** · size L
 
+> **Built 2026-11-26** on `feat/spec-014-roster` (local, not merged): roster, assign/unassign
+> with the duplicate and overlap rules, `assigned / required` per shift, Staffing column on
+> `/portal/jobs`, Short-staffed card on Today, audited. The read-only officer view of the
+> same assignments is SPEC-021.
+
 The operational core, and the gap that makes the portal unusable for its actual purpose.
 Create and edit officers; assign them to shifts; see `assigned / required` per shift and
 per job; surface short-staffed jobs on Today where Cameron already looks. A
@@ -90,6 +95,8 @@ compliance and insurance exposure, not a nicety.
 **Depends on 1** only because officers must be creatable before expiry can be tracked.
 
 ### 3 · Clock-in / clock-out — size M · depends on 1
+
+> **2026-11-26:** the read-only officer view it builds on is SPEC-021 (`/officer` "My shifts"). Clock-in itself is still unbuilt.
 
 The columns exist, including lat/lng. Turns "assigned" into "actually showed up", and is
 the raw material for timesheets and for invoicing from worked hours rather than scheduled

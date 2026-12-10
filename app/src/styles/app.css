@@ -577,3 +577,102 @@
     .align-start { align-items: start; }
     .pre-wrap { white-space: pre-wrap; }
 }
+
+/* ---- Roster & officer (SPEC-014/021) ---- */
+@layer components {
+    /* Staffing on /portal/jobs/[id]: one block per shift — time, assigned /
+       required, the officers on it, and the assign picker. Phone-first; the
+       picker and its button share a row at every width. */
+    .staffing { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .staffing__shift { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); min-width: 0; }
+    .staffing__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+    .staffing__officers { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+    .staffing__officers li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-height: var(--tap); }
+    .staffing__officers a { display: inline-flex; align-items: center; min-height: var(--tap); overflow-wrap: anywhere; }
+    .staffing__assign { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .staffing__assign select {
+        width: 100%; min-width: 0; min-height: var(--tap); padding: 10px 13px;
+        background: var(--field-bg); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+        color: var(--text-primary); font-size: 16px;
+    }
+    .staffing__assign select:focus { border-color: var(--logo-gold-bevel); box-shadow: 0 0 0 3px rgba(186, 152, 87, 0.22); outline: none; }
+
+    /* /officer (SPEC-021): one screen, no Shell. The top bar shows at every
+       width (the Shell hides .topbar from 1024px; this is a later layer, so it
+       wins), and the pinned dispatch action sits on the bottom edge because
+       there is no tab bar under it. */
+    .officer { min-height: 100vh; min-height: 100dvh; }
+    .officer__top { display: flex; }
+    .officer__signout { margin-left: auto; }
+    .officer__main {
+        width: 100%; max-width: 720px; margin: 0 auto; min-width: 0;
+        padding: 16px var(--gutter) calc(var(--actionbar-h) + var(--safe-bottom) + 24px);
+    }
+    .officer .page-head__primary { bottom: var(--safe-bottom); padding-bottom: calc(10px + var(--safe-bottom)); }
+    .officer-next { display: grid; gap: 10px; }
+    .officer-next__eyebrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+    .officer-next__eyebrow h2 { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--logo-gold-specular); }
+    .officer-next__title { font-size: 21px; font-weight: 800; line-height: 1.25; color: var(--text-pure); overflow-wrap: anywhere; }
+    .officer-next__when { display: grid; gap: 2px; font-size: 17px; font-weight: 700; color: var(--text-primary); }
+    /* Phone and maps links are what a guard taps on post: 44px, even inline. */
+    .officer-next .kv dd > a, .officer__main p a[href^="tel:"] { display: inline-flex; align-items: center; min-height: var(--tap); }
+    .officer-list { list-style: none; padding: 0; margin: 0; display: grid; }
+    .officer-list__item { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--border-subtle); min-width: 0; }
+    .officer-list__item:first-child { border-top: 0; }
+    .officer-list__item[data-state="cancelled"] .officer-list__what > span:first-child,
+    .officer-list__item[data-state="declined"] .officer-list__what > span:first-child { text-decoration: line-through; color: var(--text-tertiary); }
+    .officer-list__when { display: flex; flex-wrap: wrap; gap: 4px 12px; font-weight: 700; }
+    .officer-list__what { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; overflow-wrap: anywhere; min-width: 0; }
+    @media (min-width: 600px) {
+        .officer-list__item { grid-template-columns: 220px minmax(0, 1fr); align-items: baseline; gap: 12px; }
+        .officer-list__when { display: grid; gap: 2px; }
+    }
+    @media (min-width: 1024px) {
+        .officer__main { padding-bottom: 40px; }
+    }
+
+/* ---- Owner insights (SPEC-019/020) ---- */
+@layer components {
+    .insight__headline { font-size: 18px; color: var(--text-pure); line-height: 1.35; overflow-wrap: anywhere; }
+    .insight__headline strong { font-variant-numeric: tabular-nums; }
+    .insight__facts { display: grid; gap: 6px; margin-top: 8px; font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+    .insight__facts li { overflow-wrap: anywhere; }
+    .insight__facts a { display: inline-flex; align-items: center; min-height: var(--tap); }
+    .insight__kv dd .num { font-size: 16px; color: var(--text-pure); }
+    .insight__margin .num { font-size: 18px; font-weight: 800; }
+    .insight__margin.status-bad .num, .insight__margin .status-bad .num { color: var(--status-bad); }
+
+/* ---- Portal entry (SPEC-022) ----
+   /login, /login/mfa, /login/forgot, /login/reset. Built on .auth-shell /
+   .auth-card; replaces the card's inline styles. 44px targets, visible focus. */
+@layer components {
+    .entry-brand { display: flex; align-items: center; gap: 12px; }
+    .entry-brand__logo { border-radius: 8px; flex: none; }
+    .entry-head { display: grid; gap: 4px; }
+    .entry-head h1 { margin: 0; }
+    .entry-eyebrow { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--logo-gold-bevel); }
+
+    /* The password form is the front door; alternative sign-in is bookmarkable. */
+    .entry-alternative { display: grid; justify-items: start; border-top: 1px solid var(--border-subtle); padding-top: 4px; }
+    .entry-standalone-link { justify-self: start; }
+    .entry-link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--logo-gold-highlight); font-size: 14px; font-weight: 600; }
+    .entry-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    .entry-sent { padding: 14px; border: 1px solid var(--status-good-border); border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.06); }
+    .entry-sent__title { margin: 0; font-size: 17px; }
+    .entry-sent p { margin: 0; }
+    .entry-sent__address { overflow-wrap: anywhere; color: var(--text-pure); }
+    .entry-actions { display: grid; gap: 8px; }
+
+    .field input.entry-code { font-size: 22px; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; text-align: center; }
+    .entry-lost { color: var(--text-secondary); }
+
+    .entry-foot { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--border-subtle); color: var(--text-tertiary); }
+    .entry-foot p { margin: 0; }
+    .entry-foot a { display: inline-flex; align-items: center; min-height: var(--tap); }
+    .entry-foot__back { color: var(--logo-gold-highlight); }
+
+    @media (min-width: 600px) {
+        .entry-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+}

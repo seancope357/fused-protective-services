@@ -1,34 +1,51 @@
 import type { Metadata } from 'next';
-import { site, logoSrc } from '@/lib/shared';
+import { redirect } from 'next/navigation';
+import { getEntryState } from '@/lib/auth';
+import { destinationFor, parseLoginMethod, safeNextPath, type EntryParams } from '@/lib/security/entry';
+import { EntryCard } from './entry-card';
 import { LoginForms } from './forms';
+import { passwordRecoveryEnabled, staffEmailLinksEnabled } from '@/lib/security/recovery-flag';
 
 export const metadata: Metadata = { title: 'Sign in' };
+export const dynamic = 'force-dynamic';
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; unscoped?: string; reason?: string; error?: string }> }) {
+type Params = EntryParams & { next?: string; as?: string };
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<Params> }) {
     const params = await searchParams;
-    const next = params.next && params.next.startsWith('/') ? params.next : '/';
-    return (
-        <main id="main" className="auth-shell">
-            <div className="card card--gold auth-card stack">
-                <div className="row" style={{ gap: 12 }}>
-                    <img src={logoSrc} alt="" width={44} height={44} style={{ borderRadius: 8 }} />
-                    <div>
-                        <div className="brand__title">{site.shortName}</div>
-                        <div className="brand__sub">Operations Portal</div>
-                    </div>
-                </div>
-                <h1>Sign in</h1>
-                {params.reason === 'idle_expired' ? <p className="alert alert--warn">You were signed out after 8 hours of inactivity. Sign in again.</p> : null}
-                {params.reason === 'absolute_expired' ? <p className="alert alert--warn">Sessions last 72 hours at most. Sign in again.</p> : null}
-                {params.error === 'expired_link' ? <p className="alert alert--warn">That sign-in link has expired or was already used. Request a new one.</p> : null}
-                {params.unscoped ? (
-                    <p className="alert alert--warn">Your account is not linked to a client yet. Contact dispatch at {site.phone.display}.</p>
-                ) : null}
-                <LoginForms next={next} />
-                <p className="small muted">
-                    Questions: <a href={`tel:${site.phone.e164}`}>{site.phone.display}</a> · <a href={`mailto:${site.email}`}>{site.email}</a>
+    const state = await getEntryState();
+
+    /* Already signed in (SPEC-022 §1): go where they were headed, if it is
+       theirs to see, else home. Staff part-way through two-factor finish it. */
+    if (state.kind === 'ready') {
+        const destination = destinationFor(state.session.role, params.next);
+        if (state.mfa === 'challenge') redirect(`/login/mfa?next=${encodeURIComponent(destination)}`);
+        redirect(destination);
+    }
+
+    /* Signed in, but there is nowhere to send them: say so, never loop. */
+    if (state.kind === 'no_profile' || state.kind === 'unlinked') {
+        const email = state.kind === 'no_profile' ? state.email : state.session.email;
+        return (
+            <EntryCard title="Signed in, no access yet" params={state.kind === 'unlinked' ? { unscoped: '1' } : undefined}>
+                <p>
+                    You are signed in as <strong>{email ?? 'this account'}</strong>,{' '}
+                    {state.kind === 'no_profile' ? 'but it has no portal access. Contact dispatch to have it set up.' : 'but it is not linked to a client yet.'}
                 </p>
-            </div>
-        </main>
+                <form action="/auth/signout" method="post">
+                    <button type="submit" className="btn btn--ghost btn--block">Sign out and use another account</button>
+                </form>
+            </EntryCard>
+        );
+    }
+
+    const next = safeNextPath(params.next) ?? '/';
+    const linkError = params.error === 'expired_link' || params.error === 'invalid_link';
+    const clientOrOfficer = /^\/(?:client|officer)(?:\/|$)/.test(next.split(/[?#]/, 1)[0]);
+    const method = parseLoginMethod(params.as) ?? (linkError || clientOrOfficer ? 'link' : 'staff');
+    return (
+        <EntryCard title={method === 'staff' ? 'Sign in' : 'Sign in by email'} params={params}>
+            <LoginForms next={next} method={method} recovery={passwordRecoveryEnabled()} staffEmailLinks={staffEmailLinksEnabled()} />
+        </EntryCard>
     );
 }

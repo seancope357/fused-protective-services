@@ -9,11 +9,8 @@ import { vettingStageOrder } from '@/lib/shared';
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
     const session = await requireStaff();
-    /* An account made from Settings starts on a temporary password and sets its
-       own after its first two-factor sign-in (SPEC-012). The proxy enforces this
-       on every request from the session token; this read (getUser, always fresh)
-       is defence in depth. MFA-exempt pages (Security, where a new account
-       enrols) are left alone: enrol first, then set the password. */
+    /* Pending staff set a password before reaching the working portal. Most
+       accounts enroll first; the proxy applies any single-owner exception. */
     const path = (await headers()).get('x-pathname') ?? '';
     if (session.mustChangePassword && path !== '/portal/welcome' && !isMfaExempt(path)) redirect('/portal/welcome');
     if (session.mustChangePassword) {
@@ -48,6 +45,7 @@ export default async function PortalLayout({ children }: { children: React.React
         { href: '/portal/jobs', label: 'Jobs', tab: true, icon: 'jobs' as const },
         { href: '/portal/invoices', label: 'Invoices', count: overdue ?? 0, tab: true, icon: 'invoices' as const },
         { href: '/portal/clients', label: 'Clients & sites' },
+        { href: '/portal/officers', label: 'Officers' },
         { href: '/portal/candidates', label: 'Candidates', count: newCandidates },
         { href: '/portal/reviews', label: 'Reviews' },
         { href: '/portal/activity', label: 'Activity' },

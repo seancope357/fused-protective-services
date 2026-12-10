@@ -8,6 +8,7 @@ import { dispatch } from '@/lib/notifications';
 import { appUrl, armedLevels, divisionByQuoteValue } from '@/lib/shared';
 import { occurrences } from '@/lib/domain/schedule';
 import { parseFloatSafe, parseIntSafe } from '@/lib/money';
+import { parsePayRate } from '@/lib/domain/shift-pay';
 import { done, str, optStr, localToIso } from './util';
 import { getSite } from '@/lib/domain/queries';
 import { siteClientProblem } from '@/lib/domain/sites';
@@ -48,6 +49,8 @@ function readShiftDefaults(fd: FormData) {
 export async function createJob(formData: FormData): Promise<void> {
     const session = await requireStaff();
     const row = readJob(formData);
+    const pay = parsePayRate(formData.get('pay_rate'));
+    if (!pay.ok) done('/portal/jobs/new', pay.message, 'bad');
     if (!row.client_id || !row.title || !row.starts_at || !row.ends_at) done('/portal/jobs/new', 'Client, title, start and end are required.', 'bad');
     if (new Date(row.ends_at) <= new Date(row.starts_at)) done('/portal/jobs/new', 'The end must be after the start.', 'bad');
     const siteProblem = siteClientProblem(row.site_id, row.client_id, row.site_id ? await getSite(row.site_id) : undefined);
@@ -57,8 +60,12 @@ export async function createJob(formData: FormData): Promise<void> {
     if (error || !job) done('/portal/jobs/new', `Could not create job: ${error?.message}`, 'bad');
     const defaults = readShiftDefaults(formData);
     const shifts = occurrences(row.starts_at, row.ends_at, row.recurrence_rule, row.recurrence_until).map((o) => ({ job_id: job.id, ...o, ...defaults }));
-    const { error: shiftError } = await supabase.from('shifts').insert(shifts);
+    const { data: inserted, error: shiftError } = await supabase.from('shifts').insert(shifts).select('id');
     if (shiftError) done(`/portal/jobs/${job.id}`, `Job created but shifts failed: ${shiftError.message}`, 'warn');
+    if (pay.cents !== null) {
+        const payError = await writeShiftPay(supabase, (inserted ?? []).map((r) => r.id as string), pay.cents, session.userId);
+        if (payError) done(`/portal/jobs/${job.id}`, 'Job created, but officer pay was not saved. Add it on each shift.', 'warn');
+    }
     redirect(`/portal/jobs/${job.id}?msg=${encodeURIComponent(`Job created with ${shifts.length} shift${shifts.length === 1 ? '' : 's'}.`)}&tone=good`);
 }
 
@@ -75,8 +82,19 @@ export async function updateJob(formData: FormData): Promise<void> {
     done(`/portal/jobs/${id}`, 'Job saved.');
 }
 
+/** Officer pay goes to the staff-only shift_pay table (SPEC-020). null clears it. */
+async function writeShiftPay(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, shiftIds: string[], cents: number | null, userId: string) {
+    if (!shiftIds.length) return null;
+    if (cents === null) {
+        const { error } = await supabase.from('shift_pay').delete().in('shift_id', shiftIds);
+        return error;
+    }
+    const { error } = await supabase.from('shift_pay').upsert(shiftIds.map((shift_id) => ({ shift_id, pay_rate_cents: cents, updated_by: userId })), { onConflict: 'shift_id' });
+    return error;
+}
+
 export async function saveShift(formData: FormData): Promise<void> {
-    await requireStaff();
+    const session = await requireStaff();
     const jobId = str(formData, 'job_id');
     const id = optStr(formData, 'id');
     const starts = localToIso(str(formData, 'starts_at'));
@@ -84,8 +102,19 @@ export async function saveShift(formData: FormData): Promise<void> {
     if (!starts || !ends || new Date(ends) <= new Date(starts)) done(`/portal/jobs/${jobId}`, 'A shift needs a start and a later end.', 'bad');
     const row = { job_id: jobId, starts_at: starts, ends_at: ends, ...readShiftDefaults(formData), notes: optStr(formData, 'notes', 1000) };
     const supabase = await createSupabaseServerClient();
-    const { error } = id ? await supabase.from('shifts').update(row).eq('id', id) : await supabase.from('shifts').insert(row);
-    if (error) done(`/portal/jobs/${jobId}`, `Could not save shift: ${error.message}`, 'bad');
+    const pay = parsePayRate(formData.get('pay_rate'));
+    if (!pay.ok) done(`/portal/jobs/${jobId}`, pay.message, 'bad');
+    const { data: saved, error } = id
+        ? await supabase.from('shifts').update(row).eq('id', id).select('id').maybeSingle()
+        : await supabase.from('shifts').insert(row).select('id').single();
+    if (error || !saved) done(`/portal/jobs/${jobId}`, `Could not save shift: ${error?.message ?? 'not found'}`, 'bad');
+    /* A new shift with an empty pay field simply has no pay row. An edit only
+       touches pay when the form actually carries the field, so a form without
+       it can never clear a rate by accident. */
+    if (pay.cents !== null || (id && formData.has('pay_rate'))) {
+        const payError = await writeShiftPay(supabase, [saved.id as string], pay.cents, session.userId);
+        if (payError) done(`/portal/jobs/${jobId}`, 'Shift saved, but officer pay was not saved. Try again.', 'warn');
+    }
     done(`/portal/jobs/${jobId}`, id ? 'Shift saved.' : 'Shift added.');
 }
 

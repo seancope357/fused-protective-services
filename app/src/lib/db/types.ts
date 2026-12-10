@@ -184,6 +184,31 @@ export type Shift = {
     notes: string | null;
 };
 
+/** SPEC-014. `dps_license_expires_on` is a DATE — compare it as a y-m-d string. */
+export type Officer = {
+    id: string;
+    full_name: string;
+    email: string | null;
+    phone: string | null;
+    dps_license_level: string | null;
+    dps_license_number: string | null;
+    dps_license_expires_on: string | null;
+    active: boolean;
+    created_at: string;
+    updated_at: string | null;
+};
+
+/** SPEC-014. The clock-in columns exist but are Phase 2 (OPERATIONS-PLAN item 3). */
+export type ShiftAssignment = {
+    id: string;
+    shift_id: string;
+    officer_id: string;
+    status: string;
+    clock_in_at: string | null;
+    clock_out_at: string | null;
+    created_at: string;
+};
+
 export type Invoice = {
     id: string;
     invoice_number: string;

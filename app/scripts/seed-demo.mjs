@@ -389,7 +389,15 @@ async function seed() {
     const officers = await insert(admin, 'officers', [
         { full_name: 'Marcus Reyes', email: `officer@${DEMO_DOMAIN}`, phone: '+15125550170', dps_license_level: 'level-3', dps_license_number: 'C-00481-7729', dps_license_expires_on: ymd(420) },
         { full_name: 'Alicia Tran', email: 'alicia.tran@officers.example', phone: '+15125550171', dps_license_level: 'level-4', dps_license_number: 'P-00193-2210', dps_license_expires_on: ymd(60) },
-        { full_name: 'Derrick Owens', email: 'derrick.owens@officers.example', phone: '+15125550172', dps_license_level: 'level-2', dps_license_number: 'B-01177-0045', dps_license_expires_on: ymd(200) }
+        { full_name: 'Derrick Owens', email: 'derrick.owens@officers.example', phone: '+15125550172', dps_license_level: 'level-2', dps_license_number: 'B-01177-0045', dps_license_expires_on: ymd(200) },
+        /* SPEC-014: a fuller roster, so the picker, the list and the licence
+           column all have their awkward cases — an expiry inside 30 days (the
+           assign warning), an expired licence, a deactivated officer who still
+           holds a past assignment (Acceptance 2), and one with nothing recorded. */
+        { full_name: 'Keisha Montgomery-Alvarado', email: 'keisha.montgomery-alvarado@officers.example', phone: '+15125550173', dps_license_level: 'level-3', dps_license_number: 'C-02210-3381', dps_license_expires_on: ymd(12) },
+        { full_name: 'Victor Salazar', email: 'victor.salazar@officers.example', phone: '+15125550174', dps_license_level: 'level-3', dps_license_number: 'C-00977-1150', dps_license_expires_on: ymd(-9) },
+        { full_name: 'Grace Okafor', email: null, phone: '+15125550175', dps_license_level: null, dps_license_number: null, dps_license_expires_on: null },
+        { full_name: 'Tyler Brandt', email: 'tyler.brandt@officers.example', phone: '+15125550176', dps_license_level: 'level-2', dps_license_number: 'B-00844-2719', dps_license_expires_on: ymd(300), active: false }
     ]);
     const officerUser = await createUser(`officer@${DEMO_DOMAIN}`, { role: 'officer', officer_id: officers[0].id, full_name: 'Marcus Reyes' });
 
@@ -528,20 +536,60 @@ async function seed() {
         shiftRow(jobs.ranch, jobs.ranch.starts_at, jobs.ranch.ends_at, { officers_required: 2, armed_level: 'level-4', bill_rate_cents: rate('level-4'), pay_rate_cents: 5000 }),
         shiftRow(jobs.gala, jobs.gala.starts_at, jobs.gala.ends_at, { officers_required: 2, notes: 'Armed posts: Loading Dock C and ballroom doors.' }),
         shiftRow(jobs.gala, jobs.gala.starts_at, jobs.gala.ends_at, { officers_required: 4, armed_level: 'level-2', bill_rate_cents: rate('level-2'), pay_rate_cents: 2200, notes: 'Credential check, coat check, mezzanine, service corridor.' }),
-        shiftRow(jobs.showcase, jobs.showcase.starts_at, jobs.showcase.ends_at, { officers_required: 2 }),
+        /* No pay decided yet, so the job page shows "Pay rate not set" (SPEC-020). */
+        shiftRow(jobs.showcase, jobs.showcase.starts_at, jobs.showcase.ends_at, { officers_required: 2, pay_rate_cents: null }),
         shiftRow(jobs.cancelled, jobs.cancelled.starts_at, jobs.cancelled.ends_at, { status: 'cancelled' }),
         shiftRow(jobs.festival, jobs.festival.starts_at, jobs.festival.ends_at, { officers_required: 5, armed_level: 'mixed', status: 'completed' }),
         shiftRow(jobs.album, jobs.album.starts_at, jobs.album.ends_at, { officers_required: 2, status: 'completed' }),
         shiftRow(jobs.fireworks, jobs.fireworks.starts_at, jobs.fireworks.ends_at, { officers_required: 3, status: 'completed' })
     ], 'one-off shifts');
 
-    const nextStanding = standing.filter((s) => s.status === 'scheduled').slice(0, 3);
-    await insert(admin, 'shift_assignments', [
-        ...nextStanding.map((s) => ({ shift_id: s.id, officer_id: officers[0].id, status: 'confirmed' })),
-        { shift_id: oneOff[0].id, officer_id: officers[0].id, status: 'assigned' },
-        { shift_id: oneOff[2].id, officer_id: officers[1].id, status: 'confirmed' },
-        { shift_id: oneOff[1].id, officer_id: officers[2].id, status: 'assigned' }
-    ], 'shift assignments');
+    /* SPEC-020 — officer pay lives in the staff-only shift_pay table. The shifts
+       column is readable by clients and officers, so it is moved and cleared. */
+    const paidShifts = [...standing, ...oneOff].filter((s) => s.pay_rate_cents !== null && s.pay_rate_cents !== undefined);
+    await insert(admin, 'shift_pay', paidShifts.map((s) => ({ shift_id: s.id, pay_rate_cents: s.pay_rate_cents })), 'officer pay');
+    must(await admin.from('shifts').update({ pay_rate_cents: null }).not('pay_rate_cents', 'is', null).select('id'), 'clear the deprecated shifts.pay_rate_cents');
+
+    /* SPEC-014 — assignments. A deliberate mix so Today's Short-staffed card,
+       the jobs list Staffing column and the job page all have both states:
+         covered  — tomorrow's site watch (1/1), the ranch (2/2), the first
+                    upcoming night on the standing detail
+         short    — tonight's door team (1/2), the gala (0/2 and 1/4), the
+                    showcase (0/2), later standing nights
+       Marcus Reyes (officer.json, the officer login) gets upcoming nights, a
+       daytime ranch shift and two worked shifts, so /officer (SPEC-021) shows a
+       next shift, an upcoming list and recent history. No officer is put on
+       two overlapping shifts: the seed must never show what the action
+       forbids. Tyler Brandt (deactivated) keeps a past assignment, which stands. */
+    const [marcus, alicia, derrick, keisha, victor, grace, tyler] = officers;
+    const upcomingStanding = standing.filter((s) => s.status === 'scheduled');
+    const assignments = [];
+    const holds = new Map();
+    const overlaps = (a, b) => a.starts_at < b.ends_at && b.starts_at < a.ends_at;
+    const assign = (shift, officer, status = 'assigned') => {
+        const held = holds.get(officer.id) ?? [];
+        if (held.some((h) => overlaps(h, shift))) return;
+        held.push(shift);
+        holds.set(officer.id, held);
+        assignments.push({ shift_id: shift.id, officer_id: officer.id, status });
+    };
+    // Standing detail: the first upcoming night fully covered, then thinning out.
+    upcomingStanding.forEach((s, i) => {
+        if (i === 0) { assign(s, marcus, 'confirmed'); assign(s, keisha, 'confirmed'); if (s.officers_required > 2) assign(s, derrick, 'confirmed'); }
+        else if (i < 3) assign(s, marcus, 'confirmed');
+        else if (i < 6) assign(s, keisha);
+    });
+    assign(oneOff[0], alicia);                       // tonight: 1 of 2
+    assign(oneOff[1], derrick);                      // tomorrow: 1 of 1, covered
+    assign(oneOff[2], marcus, 'confirmed');          // ranch (daytime): 2 of 2
+    assign(oneOff[2], grace, 'confirmed');
+    assign(oneOff[4], victor);                       // gala credential team: 1 of 4, expired licence on file
+    // Worked shifts: the officer's recent history, and the deactivated officer's.
+    assign(oneOff[7], marcus, 'completed');          // festival closing night
+    assign(oneOff[7], tyler, 'completed');
+    assign(oneOff[8], marcus, 'completed');          // album release party
+    for (const s of standing.filter((x) => x.status === 'completed').slice(-2)) assign(s, alicia, 'completed');
+    await insert(admin, 'shift_assignments', assignments, 'shift assignments');
 
     /* ---------- Invoices and payments ---------- */
 
@@ -697,6 +745,7 @@ async function seed() {
         invoice: inv.longOverdue.id,
         client: clients.cooperative.id,
         candidate: candidates.interview.id,
+        officer: officers[0].id,
         clientProposal: q.sentClient.proposal.id,
         clientJob: jobs.standing.id,
         clientInvoice: inv.partial.id,
@@ -704,7 +753,7 @@ async function seed() {
         reviewToken: reviews[2].token
     });
 
-    const counts = { clients: 8, sites: Object.keys(sites).length, leads: leadRows.length, quotes: Object.keys(q).length, jobs: Object.keys(jobs).length, shifts: standing.length + oneOff.length, invoices: Object.keys(inv).length, candidates: candidateRows.length };
+    const counts = { officers: officers.length, assignments: assignments.length, clients: 8, sites: Object.keys(sites).length, leads: leadRows.length, quotes: Object.keys(q).length, jobs: Object.keys(jobs).length, shifts: standing.length + oneOff.length, invoices: Object.keys(inv).length, candidates: candidateRows.length };
     log(`seeded ${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}`);
     log(`artefacts in ${dir} (owner.json holds the demo password and TOTP secret; local only)`);
     if (!existsSync(join(APP_DIR, 'shared'))) log('note: app/shared is missing — run `node scripts/sync-shared.mjs` (pnpm dev does it) before starting the portal.');
