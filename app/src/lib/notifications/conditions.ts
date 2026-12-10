@@ -23,12 +23,16 @@ export const unansweredLeads = (leads: Lead[], now: Date): Lead[] =>
     slack each side (24h tick: 11h to 37h), so a tick that lands late in its hour cannot
     skip a job; the overlap is harmless because the notifications log sends each
     reminder once. */
-export const jobsStartingIn24h = (jobs: Job[], now: Date): Job[] => {
+export const jobReminderWindow = (now: Date) => {
     const half = TICK_HOURS / 2 + 1;
+    return { from: new Date(now.getTime() + (24 - half) * HOUR), before: new Date(now.getTime() + (24 + half) * HOUR) };
+};
+
+export const jobsStartingIn24h = (jobs: Job[], now: Date): Job[] => {
+    const { from, before } = jobReminderWindow(now);
     return jobs.filter((j) => {
-        if (j.status !== 'scheduled') return false;
-        const delta = new Date(j.starts_at).getTime() - now.getTime();
-        return delta >= (24 - half) * HOUR && delta < (24 + half) * HOUR;
+        const start = Date.parse(j.starts_at);
+        return j.status === 'scheduled' && start >= from.getTime() && start < before.getTime();
     });
 };
 

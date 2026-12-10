@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { appUrl } from '@/lib/shared';
 import { dispatch, alreadySent } from './index';
 import {
-    unansweredLeads, jobsStartingIn24h, jobsDueReviewRequest, invoicesDueReminder,
+    unansweredLeads, jobReminderWindow, jobsStartingIn24h, jobsDueReviewRequest, invoicesDueReminder,
     invoicesToMarkOverdue, isDigestDue, localYmd, jobsToday
 } from './conditions';
 import { report as reportError } from '@/lib/observability';
@@ -86,9 +86,10 @@ export async function runTick(now = new Date()): Promise<TickReport> {
 
     /* ---- 24h before a job → client reminder; owner alert if unstaffed ---- */
     await rule('job_reminder_24h', async () => {
-        const { data: upcoming } = await db.from('jobs').select('*').eq('status', 'scheduled')
-            .gte('starts_at', new Date(now.getTime() + 22 * 3600000).toISOString())
-            .lte('starts_at', new Date(now.getTime() + 26 * 3600000).toISOString());
+        const { from, before } = jobReminderWindow(now);
+        const { data: upcoming, error } = await db.from('jobs').select('*').eq('status', 'scheduled')
+            .gte('starts_at', from.toISOString()).lt('starts_at', before.toISOString());
+        if (error) throw new Error(`Could not read jobs for reminders: ${error.message}`);
         let n = 0;
         let unstaffed = 0;
         for (const job of jobsStartingIn24h((upcoming ?? []) as Job[], now)) {

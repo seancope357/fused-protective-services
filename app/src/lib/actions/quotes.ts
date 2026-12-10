@@ -163,9 +163,16 @@ export async function acceptProposal(formData: FormData): Promise<void> {
     const { data: client } = await admin.from('clients').select('*').eq('id', session.clientId).maybeSingle();
     const accepted = { ...(proposal as Proposal), status: 'accepted' as const, accepted_at: acceptedAt, accepted_name: name, accepted_ip: ip };
     const base = appUrl();
-    await dispatch('proposal_accepted', { client: client as Client, quote: quote as Quote, proposal: accepted, link: jobId ? `${base}/portal/jobs/${jobId}` : `${base}/portal/quotes/${proposal.quote_id}` }, { entityType: 'proposal', entityId: proposalId, idempotent: true });
-    await dispatch('proposal_accepted_copy', { client: client as Client, quote: quote as Quote, proposal: accepted, link: `${base}/client/proposals/${proposalId}` }, { entityType: 'proposal', entityId: proposalId, idempotent: true });
-    done(`/client/proposals/${proposalId}`, 'Accepted. A copy has been emailed to you and dispatch has been notified.');
+    const ownerNotice = await dispatch('proposal_accepted', { client: client as Client, quote: quote as Quote, proposal: accepted, link: jobId ? `${base}/portal/jobs/${jobId}` : `${base}/portal/quotes/${proposal.quote_id}` }, { entityType: 'proposal', entityId: proposalId, idempotent: true });
+    const clientCopy = await dispatch('proposal_accepted_copy', { client: client as Client, quote: quote as Quote, proposal: accepted, link: `${base}/client/proposals/${proposalId}` }, { entityType: 'proposal', entityId: proposalId, idempotent: true });
+    const copySent = clientCopy.sent > 0;
+    const ownerNotified = ownerNotice.sent > 0;
+    const message = [
+        'Accepted.',
+        copySent ? 'A copy has been emailed to you.' : 'We couldn’t send your confirmation email. You can view your accepted proposal here.',
+        ownerNotified ? 'Fused dispatch has been notified.' : 'We couldn’t send the dispatch alert. Your acceptance is still recorded.'
+    ].join(' ');
+    done(`/client/proposals/${proposalId}`, message, copySent && ownerNotified ? 'good' : 'warn');
 }
 
 export async function declineProposal(formData: FormData): Promise<void> {

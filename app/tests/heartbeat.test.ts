@@ -131,9 +131,25 @@ describe('runTick heartbeat and rule isolation', () => {
             ...(await orig() as object), appUrl: () => 'https://portal.example'
         }));
 
+        const dispatch = vi.fn(async () => ({ sent: 1 }));
+        vi.doMock('@/lib/notifications', () => ({ dispatch, alreadySent: async () => false }));
         const { runTick } = await import('@/lib/notifications/scheduler');
         return { runTick, double, reports };
     }
+
+    it('finds jobs across the daily reminder window, not just the hours around +24', async () => {
+        const job = (hours: number) => ({ id: `job-${hours}`, client_id: 'c1', status: 'scheduled', starts_at: new Date(NOW.getTime() + hours * HOUR_MS).toISOString() });
+        const { runTick } = await withTick({ rows: { jobs: [job(10), job(11), job(24), job(30), job(36), job(37)] } });
+        const result = await runTick(NOW);
+        expect(result.failed_rules).toBeUndefined();
+        expect(result.job_reminder_24h).toBe(4);
+    });
+
+    it('reports an unavailable job query rather than saying no reminders were due', async () => {
+        const { runTick } = await withTick({ failOn: { jobs: 'error' } });
+        const result = await runTick(NOW);
+        expect(result.failed_rules ?? '').toContain('job_reminder_24h');
+    });
 
     it('records a heartbeat in settings under the reserved key (acceptance 4)', async () => {
         const { runTick, double } = await withTick({ rows: {} });
