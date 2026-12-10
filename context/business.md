@@ -20,6 +20,11 @@ This document defines the business architecture, operational domain, client prof
 
 Fused Protective Services operates in the high-readiness, premium private security market. Unlike generic guard services that provide passive, low-wage deterrence, Fused provides:
 
+> **2026-11-27 (SPEC-018):** items 3 and 4 below were never confirmed and are **off the site**: no
+> 45-minute promise, no 24/7 claim, no GPS/NFC telemetry, no AES-256 radio, no thermal, no $2M
+> figure, no "Top 5%". `src/data/claims.mjs` lists them; the release gate and
+> `tests/claims.test.mjs` fail if any reappears unverified. Do not re-add one from this file.
+
 1. **DPS Level II, III & IV Officers:** Commissioned armed and unarmed personnel trained in close protection, armed deterrence, tactical de-escalation, and secure motorcade transit.
 2. **Verified Operational Experience:** Confirmed, skilled civilian protective professionals serve alongside military veterans and law enforcement; experience is verified with prior employers before rostering.
 3. **< 45-Minute Tactical Dispatch:** Rapid response for urgent threats, executive emergencies, high-risk terminations, or sudden site vulnerabilities in the Austin and San Antonio metro areas.
@@ -67,7 +72,7 @@ mindmap
 * **Badge:** `LOSS PREVENTION SQUAD`
 * **Intake Contract (`quoteValue`):** `Construction Site Security`
 * **Description:** Heavy machinery defense, copper/material loss prevention, and strict subcontractor gate management for active commercial and residential building developments.
-* **Operational Deliverables:** 24/7 gate access logging, thermal night patrols, copper/equipment theft deterrence, law enforcement liaison.
+* **Operational Deliverables:** Gate access logging, night patrols, copper/equipment theft deterrence, law enforcement liaison.
 
 #### 5. DIV-05 // RANCH: Private Estate & Ranch Defense
 * **Badge:** `ESTATE BOUNDARY DEFENSE`
@@ -76,10 +81,10 @@ mindmap
 * **Operational Deliverables:** Gatehouse access management, ATV / mobile acreage roving patrols, dedicated rapid alarm response, anti-paparazzi privacy shielding.
 
 #### 6. DIV-06 // RAPID: Emergency Tactical Dispatch
-* **Badge:** `UNDER 45-MIN DISPATCH` (Urgent Tone)
+* **Badge:** `URGENT THREAT RESPONSE` (Urgent Tone; was `UNDER 45-MIN DISPATCH` until SPEC-018)
 * **Intake Contract (`quoteValue`):** `Emergency Tactical Dispatch`
 * **Description:** Immediate short-term deployment of commissioned armed officers for urgent workplace violence threats, high-risk employee terminations, or sudden property vulnerabilities.
-* **Operational Deliverables:** Under 45-minute rapid urban deployment, high-threat deterrence units, workplace termination standing details, short-term physical asset lockdowns.
+* **Operational Deliverables:** High-threat deterrence units, workplace termination standing details, short-term physical asset lockdowns.
 
 #### 7. DIV-07 // VENUE: Restaurant, Bar & Nightlife Venue Security
 * **Badge:** `ENTERTAINMENT DISTRICT DETAIL`
@@ -115,14 +120,14 @@ The platform provides a guided assessment quiz (`src/data/assessment.mjs`) to ro
 * **Executive Travel / VIP Escort** $\rightarrow$ Recommends `ppo` (`Level IV PPO + Plainclothes Escort`)
 * **Luxury Event / Wedding / Gala** $\rightarrow$ Recommends `squad` (`Level III Armed Squad`)
 * **Restaurant / Bar / Nightlife Venue** $\rightarrow$ Recommends `squad` (`Level III Armed Squad`, mixed armed + concierge preference)
-* **Commercial Property / Complex** $\rightarrow$ Recommends `patrol` (`24/7 Mobile Patrol + Level III Guard`)
-* **Construction Site** $\rightarrow$ Recommends `patrol` (`24/7 Mobile Patrol + Level III Guard`)
+* **Commercial Property / Complex** $\rightarrow$ Recommends `patrol` (`Mobile Patrol + Level III Guard`)
+* **Construction Site** $\rightarrow$ Recommends `patrol` (`Mobile Patrol + Level III Guard`)
 
 ### Step 2: Crowd Size & Threat Level
 * **Low / Intimate (< 100 Guests):** no override; the environment decides.
 * **Moderate / Public (100–500 Attendees):** no override; the environment decides.
 * **High Profile / VIP Media Attention:** recommends `ppo` (`Level IV PPO + Plainclothes Escort`); the environment's division stays on the quote form.
-* **Elevated / Immediate Known Threat:** recommends `rapid` and routes the quote form to **Emergency Tactical Dispatch** with armed officers, so the lead is triaged as an emergency (45-minute response window; owner SMS once Twilio is configured). The result tells the visitor to call 911 first if anyone is in immediate danger.
+* **Elevated / Immediate Known Threat:** recommends `rapid` and routes the quote form to **Emergency Tactical Dispatch** with armed officers, so the lead is triaged as an emergency (owner page; no callback time is promised). The result panel shows "In danger right now? Call 911." and the dispatch line above the recommendation and the quote button, and the confirmation leads with the same line (SPEC-018).
 
 ### Resolution Matrix
 ```javascript

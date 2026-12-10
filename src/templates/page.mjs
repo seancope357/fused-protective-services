@@ -10,7 +10,8 @@
 import { html, json } from '../lib/html.mjs';
 import { site } from '../data/site.mjs';
 import { aerial } from '../data/aerial.mjs';
-import { armedPreferences, emergencyGuidance } from '../data/intake.mjs';
+import { armedPreferences, emergencyGuidance, immediateDangerText, isEmergencyDivision } from '../data/intake.mjs';
+import { divisions } from '../data/divisions.mjs';
 import { assessment, recommendations } from '../data/assessment.mjs';
 import { tiers, defaultTier } from '../data/estimator.mjs';
 import { quickRequestClient } from '../data/quick-request.mjs';
@@ -36,6 +37,7 @@ const clientConfig = () => ({
     site: { productionHosts: site.productionHosts },
     emergencyGuidance,
     quickRequest: quickRequestClient(),
+    emergency: { guidance: immediateDangerText(site.phone.placeholder ? '' : site.phone.display), divisions: divisions.map(d => d.quoteValue).filter(isEmergencyDivision) },
     aerialInquiry: { ...aerial.inquiry, armedPreference: armedPreferences[aerial.inquiry.armedPreference] },
     assessment: {
         recommendations,
@@ -50,7 +52,8 @@ const clientConfig = () => ({
                 o.id,
                 { value: o.value, recommend: o.recommend, division: o.division, armed: o.armed }
             ])
-        )
+        ),
+        dangerFor: assessment.result.danger.recommend
     },
     estimator: {
         tiers: Object.fromEntries(
@@ -100,7 +103,7 @@ ${quote()}
 ${faqSection()}
     </main>
 
-${dispatchBar({ compact: true })}
+${dispatchBar({ compact: true, quote: '#quote' })}
 ${footer()}
 
     <script type="application/json" id="fps-config">

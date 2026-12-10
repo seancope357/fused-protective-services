@@ -196,6 +196,9 @@ jobs:
         working-directory: app
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: Emergency inquiry — offline retry and 911-first confirmation
+        run: node scripts/verify-emergency-journey.mjs
+
       - name: Build and start the portal
         if: ${{ !cancelled() }}
         working-directory: app

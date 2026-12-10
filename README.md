@@ -110,7 +110,7 @@ Merging does not migrate the database — apply new files in `supabase/migration
 ## 📧 Lead delivery
 
 Both forms post to `/api/intake` (`api/intake.mjs`, a zero-dependency Vercel
-function): persist to Supabase → email and emergency SMS to dispatch → confirmation
+function): persist to Supabase → email to dispatch and an emergency Telegram page → confirmation
 email to the visitor → optional webhook. Every stage is reported; nothing fakes
 success. Setup order and verification: [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 Blocked items: [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md).

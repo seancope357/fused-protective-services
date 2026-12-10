@@ -87,7 +87,7 @@ Submissions from the Security Detail Quote form (`#securityQuoteForm`) and Candi
          └── 4. Forward  → Optional JSON webhook (Zapier / Slack)
 ```
 
-Stages 1–4 are independent. The response reports `delivery: { persisted, alerted, smsAlerted, confirmed, forwarded }`. If **no delivery stage** (persist, owner email, owner SMS, webhook) succeeds, the function returns `503 { ok: false, error: 'not_delivered' }` and both form controllers show a "call dispatch directly" message instead of a success screen. A duplicate submission answers `200 { duplicate: true, refCode }` with the original reference; a rate-limited caller gets `429` with `Retry-After`. A tripped honeypot gets a plausible 200 and nothing is delivered — the one deliberate exception, never reachable by a person. The server generates the reference code (`TX-FPS-XXXXXX` / `TX-CAND-XXXXXX`, 6 chars, no 0/O/1/I) and both forms display whatever the server returns.
+Stages 1–4 are independent. The response reports `delivery: { persisted, alerted, pushAlerted, confirmed, forwarded }`. If **no delivery stage** (persist, owner email, owner Telegram page, webhook) succeeds, the function returns `503 { ok: false, error: 'not_delivered' }` and both form controllers show a "call dispatch directly" message instead of a success screen. A duplicate submission answers `200 { duplicate: true, refCode }` with the original reference; a rate-limited caller gets `429` with `Retry-After`. A tripped honeypot gets a plausible 200 and nothing is delivered — the one deliberate exception, never reachable by a person. The server generates the reference code (`TX-FPS-XXXXXX` / `TX-CAND-XXXXXX`, 6 chars, no 0/O/1/I) and both forms display whatever the server returns.
 
 **Outside production** (`deployEnv()` in `api/_lib/env.mjs` is anything but `production`), stages 2–4 are skipped and reported as `delivery.skipped.<stage>: "non_production_env"`, and every row carries `source_env`. Preview rows still land in the production database until the Supabase `preview` branch exists (`docs/RUNBOOK.md` §1a).
 
@@ -101,7 +101,8 @@ Shared transports live in `api/_lib/` (`http.mjs`, `supabase.mjs`, `email.mjs`, 
 | `RESEND_API_KEY` | Vercel Marketplace (Resend integration) | Stage 2 email. **Not yet installed — Sean must accept Resend's marketplace terms in the browser, then `vercel integration add resend --name fused-dispatch-alerts`.** |
 | `DISPATCH_ALERT_TO` | Manual (`vercel env add`) | Comma-separated recipients. Currently Sean's inbox; switch to Cameron's dispatch address when known. |
 | `DISPATCH_ALERT_FROM` | Manual | Verified `@fusedprotectiveservices.com` sender. Without it, owner alerts fall back to `onboarding@resend.dev` (delivers only to the Resend account owner) and the visitor confirmation is skipped. |
-| `DISPATCH_ALERT_SMS_TO`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM` | Manual | Emergency SMS. |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALERT_CHAT_IDS` | Manual | Emergency owner page over Telegram (SPEC-013). |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM` | Manual | Client SMS only (needs 10DLC). |
 | `INTAKE_HASH_SALT` | Manual, optional | Salts the IP / payload hashes stored in `intake_gate`. |
 | `OPS_ALERT_TO` | Manual, optional | Error alerts from `report.mjs`. Falls back to `DISPATCH_ALERT_TO`; emails nothing until `DISPATCH_ALERT_FROM` is set. |
 | `DISPATCH_ALERT_WEBHOOK` / `HUBSPOT_WEBHOOK_URL` | Manual, optional | Stage 4 forward. |
@@ -149,7 +150,7 @@ pnpm test:db        # rebuilds the local test database from every migration, the
    * Core fields: `full_name`, `company`, `phone`, `email`, `service_division`, `armed_preference`, `deployment_location`, `schedule`, `notes`, and `source_env` (which deployment wrote the row).
    * State Machine: `status` (`new` $\rightarrow$ `contacted` $\rightarrow$ `audit_scheduled` $\rightarrow$ `proposal_sent` $\rightarrow$ `dispatched` $\rightarrow$ `closed_won` / `closed_lost`).
    * Priority: `priority` (`standard`, `priority`, `emergency`).
-   * Automated Trigger: `trg_triage_quote` automatically evaluates division and threat keywords, escalating to `emergency` for *Emergency Tactical Dispatch* or *Level IV PPO*.
+   * Automated Trigger: `trg_triage_quote` automatically evaluates division and threat keywords, escalating to `emergency` for *Emergency Tactical Dispatch* and to `priority` for *Level IV PPO* close protection or notes naming an urgent, immediate or threat condition (migration `20261129120000`).
 
 2. **`candidate_applications` (Officer Recruiting & ATS)**
    * Primary key: `id` (UUID), Unique Reference: `ref_code` (`TX-CAND-####`).
@@ -183,7 +184,7 @@ When Cameron connects his HubSpot account, inbound leads and candidates flow int
 | `schedule` | `detail_schedule` (Custom Property) | Deployment dates / shift hours |
 | `notes` | `threat_parameters` (Custom Property) | Threat assessment & VIP parameters |
 | `ref_code` | `dealname` (`"TX-FPS-#### // [Client Name]"`) | Deal identifier |
-| `priority` | `priority` (`High` if `emergency`) | 45-minute response flag |
+| `priority` | `priority` (`High` if `emergency`) | Emergency flag (no callback time promised; SPEC-018) |
 
 ### 2. Tickets / Recruiting Pipeline (Officer Applicants)
 * Inbound candidate records route to HubSpot **Service / Operations Tickets**:

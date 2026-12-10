@@ -14,6 +14,7 @@ import socketserver
 import os
 import json
 import random
+import re
 import subprocess
 
 # 5050 unless told otherwise. The override exists because more than one
@@ -59,6 +60,26 @@ def production_headers():
 
 
 HEADERS = production_headers()
+
+
+def published_emergency_config():
+    with open(os.path.join(DIRECTORY, 'index.html'), encoding='utf-8') as page:
+        block = re.search(r'<script type="application/json" id="fps-config">(.*?)</script>', page.read(), re.S)
+    if not block:
+        raise SystemExit('Missing fps-config in index.html. Run `node build.mjs`.')
+    return json.loads(block[1])['emergency']
+
+
+EMERGENCY = published_emergency_config()
+
+
+def quote_priority(division, notes):
+    # Published form options, plus the API's aliases for free-form submissions.
+    if division in EMERGENCY['divisions'] or re.search(r'emergency|tactical dispatch', division, re.I):
+        return 'emergency'
+    if re.search(r'level iv ppo', division, re.I) or re.search(r'urgent|threat|immediate', notes, re.I):
+        return 'priority'
+    return 'standard'
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -157,12 +178,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 print(f"[Local Intake] DB insert failed ({e})")
 
+            priority = 'standard' if is_candidate else quote_priority(str(fields['service_division']), str(fields['notes']))
+            safety = EMERGENCY['guidance'] + ' ' if priority == 'emergency' else ''
             if not persisted:
                 res_body = json.dumps({
                     "ok": False,
                     "refCode": ref_code,
                     "error": "not_delivered",
-                    "message": "Local database write failed; nothing was recorded. See the serve.py console."
+                    "message": safety + "Local database write failed; nothing was recorded. See the serve.py console."
                 }).encode('utf-8')
                 self.send_response(503)
                 self.send_header('Content-Type', 'application/json')
@@ -171,22 +194,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(res_body)
                 return
 
-            is_emergency = not is_candidate and (
-                'Emergency' in str(data.get('formDivision')) or
-                'Level IV PPO' in str(data.get('formDivision')) or
-                'urgent' in str(data.get('formNotes', '')).lower()
-            )
+            if is_candidate:
+                message = "Candidate application received and logged for command review."
+            else:
+                message = safety + f"Request received — dispatch reference {ref_code}."
+                if priority != 'emergency':
+                    message += f" A commanding officer will contact {data.get('formPhone', 'you')} within 2 hours."
 
             res_body = json.dumps({
                 "ok": True,
                 "type": "candidate" if is_candidate else "quote",
                 "refCode": ref_code,
-                "priority": "emergency" if is_emergency else "standard",
-                "message": (
-                    "Candidate application received and logged for command review."
-                    if is_candidate else
-                    f"Request received — dispatch reference {ref_code}. A commanding officer will contact {data.get('formPhone', 'you')} within {'45 minutes' if is_emergency else '2 hours'}."
-                )
+                "priority": priority,
+                "message": message
             }).encode('utf-8')
 
             self.send_response(200)

@@ -4,10 +4,16 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import handler from '../api/intake.mjs';
 import { site } from '../src/data/site.mjs';
 import { deployEnv, isProduction } from '../api/_lib/env.mjs';
 import { makeReq, makeRes, stubFetch, withEnv } from './helpers/http.mjs';
+import { assessment, recommendations } from '../src/data/assessment.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const CLEAR = {
     SUPABASE_URL: undefined,
@@ -19,6 +25,8 @@ const CLEAR = {
     TWILIO_AUTH_TOKEN: undefined,
     TWILIO_FROM: undefined,
     DISPATCH_ALERT_SMS_TO: undefined,
+    TELEGRAM_BOT_TOKEN: undefined,
+    TELEGRAM_ALERT_CHAT_IDS: undefined,
     DISPATCH_ALERT_WEBHOOK: undefined,
     HUBSPOT_WEBHOOK_URL: undefined,
     /* Every test below that does not say otherwise is the production
@@ -163,7 +171,9 @@ test('honeypot filled → plausible 200 and nothing sent anywhere (also the SPEC
         TWILIO_ACCOUNT_SID: 'AC123',
         TWILIO_AUTH_TOKEN: 'tok',
         TWILIO_FROM: '+15120000000',
-        DISPATCH_ALERT_SMS_TO: '+15121111111'
+        DISPATCH_ALERT_SMS_TO: '+15121111111',
+        TELEGRAM_BOT_TOKEN: '123:honeypot',
+        TELEGRAM_ALERT_CHAT_IDS: '111111'
     });
     const f = stubFetch(() => ({ status: 200, json: { id: 'x' } }));
     const res = makeRes();
@@ -180,7 +190,7 @@ test('honeypot filled → plausible 200 and nothing sent anywhere (also the SPEC
         `a tripped honeypot made outbound calls: ${f.calls.map((c) => c.url).join(', ')}`);
 });
 
-test('full chain: persist, owner email, emergency SMS, client confirmation', async () => {
+test('full chain: persist, owner email, emergency Telegram page, client confirmation', async () => {
     const e = withEnv({
         SUPABASE_URL: 'https://db.example',
         SUPABASE_SERVICE_ROLE_KEY: 'service',
@@ -190,7 +200,9 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
         TWILIO_ACCOUNT_SID: 'AC123',
         TWILIO_AUTH_TOKEN: 'tok',
         TWILIO_FROM: '+15120000000',
-        DISPATCH_ALERT_SMS_TO: '+15121111111'
+        DISPATCH_ALERT_SMS_TO: '+15121111111',
+        TELEGRAM_BOT_TOKEN: '123:sentineltelegramtoken',
+        TELEGRAM_ALERT_CHAT_IDS: '111111, 222222'
     });
     const f = stubFetch((url, init) => {
         if (url.endsWith('/rest/v1/rpc/intake_gate')) return { json: { allowed: true, retry_after: null, duplicate_of: null } };
@@ -199,7 +211,8 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
             return { status: 201, json: [{ ...record, priority: 'emergency' }] };
         }
         if (url === 'https://api.resend.com/emails') return { json: { id: 'email_1' } };
-        if (url.includes('api.twilio.com')) return { status: 201, json: { sid: 'SM1' } };
+        if (url.startsWith('https://api.telegram.org/')) return { json: { ok: true, result: { message_id: 7 } } };
+        if (url.endsWith('/rest/v1/notifications')) return { status: 201, json: [{}] };
         return null;
     });
     const res = makeRes();
@@ -209,7 +222,7 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.priority, 'emergency');
     assert.deepEqual(res.body.delivery, {
-        persisted: true, alerted: true, smsAlerted: true, confirmed: true, forwarded: false
+        persisted: true, alerted: true, pushAlerted: true, confirmed: true, forwarded: false
     });
     assert.equal(res.body.environment, undefined, 'production responses carry no environment marker');
     assert.match(res.body.message, /confirmation email is on its way/);
@@ -226,10 +239,255 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
     assert.ok(clientMail.text.includes(site.email), 'client confirmation carries the dispatch contact');
     assert.match(clientMail.text, /^If anyone is in danger right now, call 911\./);
 
-    const sms = f.calls.find((c) => c.url.includes('api.twilio.com'));
-    const params = new URLSearchParams(sms.init.body);
-    assert.equal(params.get('To'), '+15121111111');
-    assert.match(params.get('Body'), /EMERGENCY/);
+    /* The owner page goes to every chat id over Telegram, and no longer by
+       SMS: Twilio is fully configured above and must still not be called. */
+    assert.equal(f.calls.filter((c) => c.url.includes('api.twilio.com')).length, 0, 'the owner page no longer goes by SMS');
+    const pages = f.calls.filter((c) => c.url.startsWith('https://api.telegram.org/')).map((c) => JSON.parse(c.init.body));
+    assert.deepEqual(pages.map((p) => p.chat_id).sort(), ['111111', '222222']);
+    assert.match(pages[0].text, /EMERGENCY/);
+    assert.match(pages[0].text, /\+15125550100/, 'the page carries the number to call back');
+    assert.equal(pages[0].parse_mode, undefined, 'plain text: no parse mode');
+
+    const logged = f.calls.filter((c) => c.url.endsWith('/rest/v1/notifications')).map((c) => JSON.parse(c.init.body));
+    const pushRows = logged.filter((r) => r.channel === 'push');
+    assert.equal(pushRows.length, 2);
+    assert.ok(pushRows.every((r) => r.provider === 'telegram' && r.status === 'sent'));
+});
+
+test('emergency with no Telegram configured: the page is a reported skip, never a silent false', async () => {
+    const e = withEnv({
+        SUPABASE_URL: 'https://db.example',
+        SUPABASE_SERVICE_ROLE_KEY: 'service',
+        RESEND_API_KEY: 'k',
+        DISPATCH_ALERT_TO: 'owner@example.com',
+        DISPATCH_ALERT_FROM: 'Fused Dispatch <dispatch@fusedprotectiveservices.com>',
+        /* A chat id with no token pages nobody: it must read as a skip. */
+        TELEGRAM_ALERT_CHAT_IDS: '111111'
+    });
+    const f = stubFetch((url, init) => {
+        if (url.endsWith('/rest/v1/rpc/intake_gate')) return { json: { allowed: true, retry_after: null, duplicate_of: null } };
+        if (url.endsWith('/rest/v1/client_quotes')) return { status: 201, json: [{ ...JSON.parse(init.body), priority: 'emergency' }] };
+        if (url === 'https://api.resend.com/emails') return { json: { id: 'email_1' } };
+        if (url.endsWith('/rest/v1/notifications')) return { status: 201, json: [{}] };
+        return null;
+    });
+    const res = makeRes();
+    await handler(makeReq({ body: quote({ formDivision: 'Emergency Tactical Dispatch' }) }), res);
+    f.restore(); e.restore();
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.delivery.pushAlerted, false);
+    assert.deepEqual(res.body.delivery.skipped, { pushAlerted: 'no_telegram_recipient' });
+    assert.equal(f.calls.filter((c) => c.url.includes('api.telegram.org')).length, 0);
+
+    const row = f.calls.filter((c) => c.url.endsWith('/rest/v1/notifications'))
+        .map((c) => JSON.parse(c.init.body)).find((r) => r.channel === 'push');
+    assert.deepEqual(
+        { recipient: row.recipient, status: row.status, error: row.error, provider: row.provider },
+        { recipient: '(none)', status: 'skipped', error: 'no_telegram_recipient', provider: 'telegram' }
+    );
+});
+
+test('a non-emergency lead pages nobody and logs no push row', async () => {
+    const e = withEnv({
+        SUPABASE_URL: 'https://db.example',
+        SUPABASE_SERVICE_ROLE_KEY: 'service',
+        RESEND_API_KEY: 'k',
+        DISPATCH_ALERT_TO: 'owner@example.com',
+        DISPATCH_ALERT_FROM: 'Fused Dispatch <dispatch@fusedprotectiveservices.com>',
+        TELEGRAM_BOT_TOKEN: '123:sentineltelegramtoken',
+        TELEGRAM_ALERT_CHAT_IDS: '111111'
+    });
+    const f = stubFetch((url, init) => {
+        if (url.endsWith('/rest/v1/rpc/intake_gate')) return { json: { allowed: true, retry_after: null, duplicate_of: null } };
+        if (url.endsWith('/rest/v1/client_quotes')) return { status: 201, json: [{ ...JSON.parse(init.body), priority: 'standard' }] };
+        if (url === 'https://api.resend.com/emails') return { json: { id: 'email_1' } };
+        if (url.endsWith('/rest/v1/notifications')) return { status: 201, json: [{}] };
+        return null;
+    });
+    const res = makeRes();
+    await handler(makeReq({ body: quote() }), res);
+    f.restore(); e.restore();
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.delivery.skipped, undefined);
+    assert.equal(f.calls.filter((c) => c.url.includes('api.telegram.org')).length, 0);
+    const channels = f.calls.filter((c) => c.url.endsWith('/rest/v1/notifications')).map((c) => JSON.parse(c.init.body).channel);
+    assert.equal(channels.includes('push'), false);
+});
+
+/* ---------- SPEC-018: an emergency is told 911 first, and promised no time ----------
+   The DB stub returns no priority, so the handler's own triage decides: the
+   routing under test is the real one, from the assessment answer onward. */
+
+const pageContact = {
+    formName: 'Synthetic Contact', formCompany: 'Private Company Fixture',
+    formPhone: '+12025550104', formEmail: 'private-contact@example.invalid',
+    formLocation: 'Private Location Fixture', formSchedule: 'Private Schedule Fixture',
+    formNotes: 'Private Notes Fixture'
+};
+const testToken = '123:synthetic-test-token';
+
+async function submitAs(division, { config = {}, rejection } = {}) {
+    const e = withEnv({
+        SUPABASE_URL: 'https://db.example',
+        SUPABASE_SERVICE_ROLE_KEY: 'service',
+        RESEND_API_KEY: 'k',
+        DISPATCH_ALERT_TO: 'owner@example.com',
+        DISPATCH_ALERT_FROM: 'Fused Dispatch <dispatch@fusedprotectiveservices.com>',
+        TELEGRAM_BOT_TOKEN: testToken,
+        TELEGRAM_ALERT_CHAT_IDS: '111111',
+        ...config
+    });
+    const f = stubFetch((url, init) => {
+        if (url === `https://api.telegram.org/bot${testToken}/sendMessage`) return rejection || { json: { ok: true, result: { message_id: 1 } } };
+        if (url.endsWith('/rest/v1/rpc/intake_gate')) return { json: { allowed: true, retry_after: null, duplicate_of: null } };
+        if (url.endsWith('/rest/v1/client_quotes')) return { status: 201, json: [{ ...JSON.parse(init.body), id: 'synthetic-lead' }] };
+        if (url.endsWith('/rest/v1/notifications')) return { status: 201, json: [] };
+        if (url === 'https://api.resend.com/emails') return { json: { id: 'email_1' } };
+        return null;
+    });
+    const res = makeRes();
+    try {
+        await handler(makeReq({ body: quote({ ...pageContact, formDivision: division }) }), res);
+    } finally { f.restore(); e.restore(); }
+    const emails = f.calls.filter((c) => c.url === 'https://api.resend.com/emails').map((c) => JSON.parse(c.init.body));
+    return {
+        res, calls: f.calls,
+        pages: f.calls.filter(c => new URL(c.url).hostname === 'api.telegram.org'),
+        pushRows: f.calls.filter(c => c.url.endsWith('/rest/v1/notifications'))
+            .map(c => JSON.parse(c.init.body)).filter(row => row.channel === 'push'),
+        owner: emails.find((m) => m.to.includes('owner@example.com')),
+        client: emails.find((m) => !m.to.includes('owner@example.com'))
+    };
+}
+
+test('"Immediate Known Threat" routes to emergency, and every reply leads with 911', async () => {
+    const elevated = assessment.steps[1].options.find((o) => o.id === 'elevated');
+    assert.match(elevated.label, /Immediate Known Threat/);
+    assert.equal(elevated.recommend, 'rapid');
+
+    const { res, owner, client, calls, pages, pushRows } = await submitAs(elevated.division);
+    assert.equal(res.body.delivery.persisted, true);
+    assert.equal(res.body.delivery.pushAlerted, true);
+    const inserts = calls.filter(c => c.url.endsWith('/rest/v1/client_quotes'));
+    assert.equal(inserts.length, 1);
+    const record = JSON.parse(inserts[0].init.body);
+    assert.equal(record.ref_code, res.body.refCode);
+    assert.equal(record.service_division, elevated.division);
+    assert.equal(record.notes, pageContact.formNotes);
+    assert.equal(pages.length, 1);
+    assert.ok(calls.indexOf(inserts[0]) < calls.indexOf(pages[0]), 'persist before paging');
+    const page = JSON.parse(pages[0].init.body);
+    assert.equal(page.chat_id, '111111');
+    assert.equal(page.parse_mode, undefined);
+    assert.match(page.text, /EMERGENCY/);
+    assert.ok(page.text.includes(record.ref_code));
+    assert.ok(page.text.includes(pageContact.formPhone));
+    assert.match(page.text, /call .*now/i);
+    assert.doesNotMatch(page.text, /within/i);
+    for (const field of ['formName', 'formEmail', 'formCompany', 'formLocation', 'formSchedule', 'formNotes']) {
+        assert.ok(!page.text.includes(pageContact[field]), `lock-screen page contains ${field}`);
+    }
+    assert.equal(pushRows.length, 1);
+    assert.deepEqual(pushRows[0], {
+        trigger: 'lead_submitted', channel: 'push', recipient: '111111', recipient_role: 'owner',
+        status: 'sent', error: null, entity_type: 'client_quote', entity_id: 'synthetic-lead',
+        subject: record.ref_code, provider: 'telegram'
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.priority, 'emergency', 'the assessment answer must triage as an emergency');
+
+    /* On screen: 911 before anything else. The dispatch line is named only once
+       it is verified; while site.phone is a placeholder it must not appear. */
+    assert.match(res.body.message, /^If anyone is in danger right now, call 911\./);
+    assert.doesNotMatch(res.body.message, /555-0199/);
+    assert.doesNotMatch(res.body.message, /within/, 'no callback time is promised for an emergency');
+
+    /* Email: the 911 line leads, above the receipt itself. */
+    const text = client.text;
+    assert.ok(text.indexOf('call 911') > -1, 'the confirmation email names 911');
+    assert.ok(text.indexOf('call 911') < text.indexOf('received'), '911 comes before the receipt');
+    for (const copy of [text, client.html]) {
+        assert.match(copy, /call 911\./);
+        assert.doesNotMatch(copy, /555-0199/);
+        assert.ok(copy.indexOf('call 911') < copy.indexOf('received'));
+        assert.doesNotMatch(copy, /within \d+ (?:minutes?|hours?)/i);
+    }
+    assert.doesNotMatch(text, /45\s*(?:min|minutes)|24\/7/i);
+
+    assert.match(owner.html, /EMERGENCY — call this contact now/);
+});
+
+for (const [scenario, config, status, error] of [
+    ['missing recipient', { TELEGRAM_ALERT_CHAT_IDS: undefined }, 'skipped', 'no_telegram_recipient'],
+    ['provider rejection', {}, 'failed', 'telegram_403'],
+    ['configured preview', { VERCEL_ENV: 'preview' }, 'skipped', 'non_production_env']
+]) {
+    test(`immediate threat: ${scenario} preserves the lead and 911-first reply`, async (t) => {
+        const rejected = status === 'failed';
+        const logs = t.mock.method(console, 'error', () => {});
+        const elevated = assessment.steps[1].options.find(o => o.id === 'elevated');
+        const { res, pages, pushRows, client } = await submitAs(elevated.division, {
+            config, rejection: { status: 403, json: { ok: false, error_code: 403, description: `refused ${testToken} ${pageContact.formNotes}` } }
+        });
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.priority, 'emergency');
+        assert.equal(res.body.delivery.persisted, true);
+        assert.equal(res.body.delivery.pushAlerted, false);
+        assert.equal(res.body.delivery.skipped?.pushAlerted, rejected ? undefined : error);
+        assert.match(res.body.message, /^If anyone is in danger right now, call 911\./);
+        assert.doesNotMatch(res.body.message, /within/i);
+        assert.equal(pages.length, rejected ? 1 : 0);
+        assert.equal(pushRows.length, 1);
+        assert.equal(pushRows[0].entity_id, 'synthetic-lead');
+        assert.equal(pushRows[0].recipient, scenario === 'missing recipient' ? '(none)' : '111111');
+        assert.equal(pushRows[0].status, status);
+        assert.equal(pushRows[0].error, error);
+        if (scenario === 'configured preview') assert.equal(client, undefined);
+        const output = JSON.stringify([logs.mock.calls.map(c => c.arguments), pushRows, res.body]);
+        for (const secret of [testToken, pageContact.formNotes]) assert.equal(output.includes(secret), false);
+    });
+}
+
+test('close protection is a priority lead: no emergency page and no 911-first reply', async () => {
+    const { res, pages, pushRows, client } = await submitAs('Executive & VIP Close Protection (Level IV PPO)');
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.priority, 'priority');
+    assert.equal(pages.length, 0, 'a planned engagement does not page the owner');
+    assert.equal(pushRows.length, 0);
+    assert.doesNotMatch(res.body.message, /911/);
+    assert.match(res.body.message, /Fused will review your inquiry/);
+    assert.doesNotMatch(res.body.message, /within/, 'the site promises no reply window (2026-12-07)');
+    assert.doesNotMatch(client.text, /call 911/);
+});
+
+test('a routine request gets an honest receipt: no reply-window promise and no 911 lead', async () => {
+    const { res, client, pages, pushRows } = await submitAs('Commercial & Property Patrol');
+    assert.equal(pages.length, 0);
+    assert.equal(pushRows.length, 0);
+    assert.equal(res.body.priority, 'standard');
+    assert.match(res.body.message, /^Request received — reference \S+\. Fused will review your inquiry\./);
+    assert.doesNotMatch(res.body.message, /within \d/);
+    assert.doesNotMatch(client.text, /within \d/);
+    assert.doesNotMatch(client.text, /911/);
+});
+
+test('the assessment result puts 911 above the recommendation and the quote button', () => {
+    const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+    const result = html.slice(html.indexOf('id="quizResult"'));
+    const danger = result.indexOf('id="quizDanger"');
+    assert.ok(danger > -1, 'the danger block ships in the result panel');
+    assert.ok(danger < result.indexOf('id="quizRecommendationText"'));
+    assert.ok(danger < result.indexOf('data-action="apply-assessment"'));
+    const block = result.slice(danger, result.indexOf('id="quizRecommendationText"'));
+    assert.match(block, /Call 911/);
+    // The dispatch call button returns once site.phone is verified; never the placeholder.
+    assert.doesNotMatch(block, /tel:\+15125550199/);
+
+    const island = JSON.parse(html.match(/<script[^>]*id="fps-config"[^>]*>([\s\S]*?)<\/script>/)[1]);
+    assert.equal(island.assessment.dangerFor, 'rapid');
+    assert.ok(recommendations[island.assessment.dangerFor], 'dangerFor names a real recommendation');
 });
 
 test('client confirmation is skipped, and reported, when no verified sender exists', async () => {
@@ -305,6 +563,8 @@ const FULLY_CONFIGURED = {
     TWILIO_AUTH_TOKEN: 'tok',
     TWILIO_FROM: '+15120000000',
     DISPATCH_ALERT_SMS_TO: '+15121111111',
+    TELEGRAM_BOT_TOKEN: '123:sentineltelegramtoken',
+    TELEGRAM_ALERT_CHAT_IDS: '111111',
     DISPATCH_ALERT_WEBHOOK: 'https://hooks.example/intake'
 };
 
@@ -328,12 +588,12 @@ test('preview: the row persists labelled, and every send is suppressed and repor
     assert.deepEqual(res.body.delivery, {
         persisted: true,
         alerted: false,
-        smsAlerted: false,
+        pushAlerted: false,
         confirmed: false,
         forwarded: false,
         skipped: {
             alerted: 'non_production_env',
-            smsAlerted: 'non_production_env',
+            pushAlerted: 'non_production_env',
             confirmed: 'non_production_env',
             forwarded: 'non_production_env'
         }
@@ -343,7 +603,7 @@ test('preview: the row persists labelled, and every send is suppressed and repor
     assert.equal(inserted.source_env, 'preview');
 
     /* The whole point: no email, no SMS, no webhook, from anywhere. */
-    for (const host of ['api.resend.com', 'api.twilio.com', 'hooks.example']) {
+    for (const host of ['api.resend.com', 'api.twilio.com', 'api.telegram.org', 'hooks.example']) {
         assert.equal(f.calls.filter((c) => c.url.includes(host)).length, 0, host);
     }
     for (const call of f.calls) assert.ok(call.url.startsWith('https://db.example/'), `unexpected call to ${call.url}`);
@@ -413,4 +673,20 @@ test('preview with no database configured is an honest 503, not a silent success
     assert.equal(res.statusCode, 503);
     assert.equal(res.body.error, 'not_delivered');
     assert.equal(f.calls.length, 0);
+});
+
+test('duplicate after an email-only delivery sends nothing again and does not claim a stored reference', async () => {
+    const e = withEnv({ RESEND_API_KEY: 'k', DISPATCH_ALERT_TO: 'owner@example.com' });
+    const f = stubFetch((url) => (url === 'https://api.resend.com/emails' ? { json: { id: 'x' } } : null));
+    const body = quote();
+    const first = makeRes();
+    await handler(makeReq({ body }), first);
+    const second = makeRes();
+    await handler(makeReq({ body }), second);
+    f.restore(); e.restore();
+    assert.equal(first.statusCode, 200);
+    assert.equal(second.statusCode, 503);
+    assert.equal(second.body.error, 'delivery_unconfirmed');
+    assert.equal(second.body.refCode, undefined);
+    assert.equal(f.calls.length, 1);
 });

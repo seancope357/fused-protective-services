@@ -17,15 +17,16 @@ export function prepareAerialInquiry(form, inquiry) {
         const element = intro?.querySelector(selector);
         if (element) element.textContent = value;
     }
-    section.querySelector('label[for="formNotes"]').textContent = inquiry.notesLabel;
+    // Replace the label's text node only, keeping its "(optional)" marker.
+    const notesLabel = section.querySelector('label[for="formNotes"]');
+    const marker = notesLabel.querySelector('.form-optional');
+    notesLabel.replaceChildren(inquiry.notesLabel, ...(marker ? [marker] : []));
     form.elements.formNotes.placeholder = inquiry.notesPlaceholder;
     form.elements.formSchedule.placeholder = inquiry.schedulePlaceholder;
     form.querySelector('[type="submit"]').textContent = inquiry.title;
-    // A drone inquiry must not silently become the first (PPO) division.
-    const division = form.elements.formDivision;
-    const restored = division.value !== division.options[0].value;
-    division.prepend(new Option(inquiry.divisionPrompt, '', !restored, !restored));
-    division.options[0].disabled = true;
-    division.required = true;
+    // The service cards have no default, so a drone inquiry cannot silently
+    // become the first (PPO) division; it only needs its own prompt.
+    const prompt = form.querySelector('[data-step="service"] .form-step-heading');
+    if (prompt) prompt.textContent = inquiry.divisionPrompt;
     form.elements.formArmedPreference.value = inquiry.armedPreference;
 }

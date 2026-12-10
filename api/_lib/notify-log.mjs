@@ -5,7 +5,9 @@
 // ==============================================================================
 
 import { insertRow, supabaseConfigured } from './supabase.mjs';
-import { ownerSmsRecipients } from './sms.mjs';
+import { ownerPushTargets } from './push.mjs';
+
+const PROVIDER = { email: 'resend', sms: 'twilio', push: 'telegram' };
 
 const status = (r) => (r.ok ? 'sent' : r.configured ? 'failed' : 'skipped');
 
@@ -19,7 +21,7 @@ const reason = (r, whenUnconfigured) =>
 
 /**
  * @param {{ isCandidate: boolean, record: any, priority: string, storedRow: any,
- *           owner: { email: any, sms: any }, confirmed: any }} ctx
+ *           owner: { email: any, push: any }, confirmed: any }} ctx
  */
 export async function logSends({ isCandidate, record, priority, storedRow, owner, confirmed }) {
     if (!supabaseConfigured()) return;
@@ -31,8 +33,12 @@ export async function logSends({ isCandidate, record, priority, storedRow, owner
         rows.push({ trigger: 'lead_submitted', channel: 'email', recipient: to, recipient_role: 'owner', status: status(owner.email), error: reason(owner.email, 'not_configured') });
     }
     if (!isCandidate && priority === 'emergency') {
-        for (const to of ownerSmsRecipients().length ? ownerSmsRecipients() : ['(none)']) {
-            rows.push({ trigger: 'lead_submitted', channel: 'sms', recipient: to, recipient_role: 'owner', status: status(owner.sms), error: reason(owner.sms, 'not_configured') });
+        /* The emergency page goes over Telegram (SPEC-013). With no bot token
+           or no chat id there is no target, and the one `(none)` row carries
+           the `no_telegram_recipient` skip the intake stage reported. */
+        const targets = ownerPushTargets();
+        for (const to of targets.length ? targets : ['(none)']) {
+            rows.push({ trigger: 'lead_submitted', channel: 'push', recipient: to, recipient_role: 'owner', status: status(owner.push), error: reason(owner.push, 'not_configured') });
         }
     }
     rows.push({ trigger: 'lead_confirmation', channel: 'email', recipient: record.email || '(none)', recipient_role: 'visitor', status: status(confirmed), error: reason(confirmed, 'no_verified_sender') });
@@ -42,6 +48,6 @@ export async function logSends({ isCandidate, record, priority, storedRow, owner
         entity_type: entityType,
         entity_id: entityId,
         subject: `${record.ref_code}`,
-        provider: r.channel === 'email' ? 'resend' : 'twilio'
+        provider: PROVIDER[r.channel]
     }).catch((err) => console.error('[API Intake] notification log failed:', err))));
 }

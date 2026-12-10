@@ -88,8 +88,11 @@ Root directory, outside-root files and the Git connection are set; the portal de
 
 - **TODO(cameron):** EIN and business details for A2P brand registration
   (`docs/RUNBOOK.md` §3).
-- **If left:** no SMS: no emergency pages, no 2-hour unanswered-lead alerts, no
-  day-before reminders, no proposal-accepted texts.
+- **If left:** no client texts: the day-before reminder goes by email only. Since SPEC-013
+  owner pages (emergency, 2-hour unanswered lead, proposal accepted) go over Telegram
+  and do not need this. **Not a launch blocker.**
+- **TODO(cameron):** does Cameron use Telegram, with notifications allowed through Do Not
+  Disturb? This is the one real risk in SPEC-013 (`docs/RUNBOOK.md` §3t).
 
 ## 11. Stripe live keys and webhook
 
@@ -120,3 +123,33 @@ Root directory, outside-root files and the Git connection are set; the portal de
 - **TODO(cameron):** the same written OK from The Texas Tribune for the Texas Tribune
   Festival logo (added 2026-11-23), and what work Fused did there.
 - **If either objects:** set that entry's `logo: null`; the band falls back to the name as a wordmark.
+
+## 14. Claims Cameron must confirm (SPEC-018)
+
+On 2026-11-27 Sean decided the unconfirmed operational claims come **off** the site rather
+than wait. None of these is on any public surface now. Each can come back once Cameron
+confirms it in writing: record the confirmation here (date, what, evidence), set
+`verified: true` and the `source` on the claim in `src/data/claims.mjs`, then restore the
+copy. Until then `node build.mjs --verify-release` and `tests/claims.test.mjs` fail on it.
+
+- **TODO(cameron):** `dispatch-45-min`: armed officers deployed, or a callback, in under 45 minutes.
+- **TODO(cameron):** `round-the-clock`: dispatch answered 24/7/365. Who picks up at 3am?
+- **TODO(cameron):** `liability-2m`: $2,000,000+ general liability with armed riders. Send the certificate of insurance.
+- **TODO(cameron):** `all-officers-certified`: "100%" of officers DPS/PSB certified.
+- **TODO(cameron):** `gps-nfc-checkpoints`: GPS/NFC checkpoint scans and officer GPS tracking. The portal has none.
+- **TODO(cameron):** `encrypted-radio`: AES-256 / encrypted tactical radios.
+- **TODO(cameron):** `thermal`: thermal night patrol or surveillance equipment.
+- **TODO(cameron):** `top-5-percent`: "Top 5%" applicant acceptance rate.
+- **Not coming back:** `zero-breach`: "zero breach points". No provider can guarantee it.
+
+**Left on the site, worth Cameron's eye (not gated):**
+- The routine **2-hour** reply promise. The portal pages the owner at 2 hours unanswered
+  (W5), so it is enforced, but Cameron should agree to it.
+- Vetting language: "every officer passes … psychological evaluation". Texas requires an
+  MMPI for Level IV PPOs only, not for every level.
+- "Emergency First Response & Medical Evacuation" (special events) and "Dedicated Rapid
+  Alarm Response Units" (estates): service descriptions, not figures, but each implies a
+  capability.
+- The insurance FAQ now says only that Fused "carries commercial general liability insurance
+  as Texas licensing requires" and provides COIs at contract. That follows from the licence
+  (OPEN_QUESTIONS §2), but the COI itself has not been seen.

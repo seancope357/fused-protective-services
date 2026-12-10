@@ -171,9 +171,10 @@ one you mean — the switches are not interchangeable.
 | :--- | :--- | :--- |
 | **Client-facing email only** (confirmations, proposals, briefs, invoices, receipts, sign-in links) | `DISPATCH_ALERT_FROM` | `publicSender()` returns null; the send is never attempted and is logged **`skipped` / `no_verified_sender`**. Owner alerts keep going via Resend's `onboarding@resend.dev` sender. |
 | **All email, owner alerts included** | `RESEND_API_KEY` | `sendEmail` returns `{configured:false, ok:false}`; logged **`skipped` / `not_configured`**. |
-| **All SMS** | any one of `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID`/`TWILIO_FROM` | `smsConfigured()` goes false; logged **`skipped` / `not_configured`**. |
+| **All SMS** (client texts) | any one of `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID`/`TWILIO_FROM` | `smsConfigured()` goes false; logged **`skipped` / `not_configured`**. |
+| **Owner pages** (emergency, 2-hour, proposal accepted) | `TELEGRAM_BOT_TOKEN` | `ownerPushTargets()` returns none; logged **`skipped` / `no_telegram_recipient`**. A runaway page loop stops here. |
 
-All three need a redeploy of the project you changed (set them on **both** projects — the
+All four need a redeploy of the project you changed (set them on **both** projects — the
 static site's intake function and the portal share these variables).
 
 - **What breaks:** clients stop receiving anything, including **sign-in links**, so no client

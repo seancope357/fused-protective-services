@@ -5,14 +5,16 @@
 // ==============================================================================
 
 import { site } from '../../src/data/site.mjs';
-import { emergencyGuidance, isEmergencyInquiry } from '../../src/data/intake.mjs';
+import { immediateDangerText, isEmergencyInquiry } from '../../src/data/intake.mjs';
 import { escapeHtml } from './http.mjs';
 
 const GOLD = '#c6a25c';
 const CARBON = '#090a09';
 
 // The online inquiry is not an emergency response line.
-export const dangerNow = () => emergencyGuidance;
+/** The first thing an emergency submitter is told, everywhere (SPEC-018):
+    911 first, then the dispatch line once it is verified. */
+export const dangerNow = () => immediateDangerText(site.phone.placeholder ? '' : site.phone.display);
 const dispatchContact = () => site.phone.placeholder ? site.email : `${site.phone.display} · ${site.email}`;
 const dispatchLink = () => site.phone.placeholder
     ? `<a href="mailto:${escapeHtml(site.email)}" style="color:${GOLD}">Email Fused</a>`
@@ -85,7 +87,9 @@ export function ownerAlert({ isCandidate, record, priority, persisted }) {
     const html = emailShell({
         title: subject,
         intro: persisted
-            ? (priority === 'emergency' ? 'Urgent inquiry: review and respond promptly.' : 'Review the inquiry and follow up with the contact.')
+            ? (priority === 'emergency'
+                ? 'EMERGENCY — call this contact now. The site promised no callback time; it told them to call 911 if anyone is in danger.'
+                : 'Review the inquiry and follow up with the contact.')
             : '<strong style="color:#ef4444">Database write failed. This email is the only record of this submission.</strong>',
         rows,
         outro: r.phone
@@ -96,14 +100,16 @@ export function ownerAlert({ isCandidate, record, priority, persisted }) {
     return { subject, text, html };
 }
 
-/* ---------- Owner SMS (emergency only) ---------- */
+/* ---------- Owner page (emergency only) ----------
+   Sent as a Telegram push (SPEC-013). Plain text, read on a lock screen:
+   Include the reference and callback number; keep company, location,
+   schedule and free-text notes off the lock screen. */
 
-export function ownerSms({ record, priority }) {
+export function ownerPush({ record, priority }) {
     const r = record;
     return (
-        `FUSED ${priority.toUpperCase()} ${r.ref_code}: ${r.service_division} — ${r.full_name}` +
-        `${r.company ? ` (${r.company})` : ''} ${r.phone}. ${r.deployment_location}. ${r.schedule}.` +
-        ' Review and follow up promptly.'
+        `FUSED ${priority.toUpperCase()} ${r.ref_code}: ${r.phone}.` +
+        (priority === 'emergency' ? ' Call them now.' : ' Review and follow up promptly.')
     );
 }
 

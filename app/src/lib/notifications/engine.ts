@@ -1,7 +1,12 @@
 /* ==========================================================================
    NOTIFICATION ENGINE
    dispatch(trigger, ctx) reads the matrix, resolves recipients, honours SMS
-   consent and STOP, sends, and logs one row per attempt. Dependencies are
+   consent and STOP, sends, and logs one row per attempt.
+
+   Three channels: email, sms (client-facing, needs 10DLC, unconfigured) and
+   push (Telegram, owner pages only — SPEC-013). Push is the business paging
+   itself, so it skips the SMS consent and STOP gates; a client has no chat
+   id, so a client rule on push can only ever log a skip. Dependencies are
    injected so the trigger logic is testable without a network or database.
 
    Outside production nothing is dispatched (SPEC-002). The message is still
@@ -19,9 +24,11 @@ export type SendOutcome = { configured: boolean; ok: boolean; id?: string; sid?:
 export type EngineDeps = {
     sendEmail: (m: { from: string | null; to: string; subject: string; text: string; html: string }) => Promise<SendOutcome>;
     sendSms: (m: { to: string; body: string }) => Promise<SendOutcome>;
+    sendPush: (m: { to: string; body: string }) => Promise<SendOutcome>;
     publicSender: () => string | null;
     internalSender: () => string;
-    ownerContacts: () => Promise<{ emails: string[]; phones: string[] }>;
+    /** `chats` are Telegram chat ids that can actually be paged: empty when the bot token is unset. */
+    ownerContacts: () => Promise<{ emails: string[]; phones: string[]; chats: string[] }>;
     isOptedOut: (phone: string) => Promise<boolean>;
     log: (row: LogRow) => Promise<void>;
     /** Defaults to the real deployment check; injected only by tests. */
@@ -61,12 +68,21 @@ const normalisePhone = (p: string | null | undefined): string | null => {
     return null;
 };
 
-function clientRecipients(client: Client | null | undefined): { emails: string[]; phones: string[]; smsConsent: boolean } {
-    if (!client) return { emails: [], phones: [], smsConsent: false };
+type Targets = { emails: string[]; phones: string[]; chats: string[]; smsConsent: boolean };
+
+const recipientsFor = (t: Targets, channel: Channel): string[] => (channel === 'email' ? t.emails : channel === 'sms' ? t.phones : t.chats);
+
+/* One spelling per channel. Push says which provider is missing, matching the
+   intake function (`api/_lib/push.mjs`). */
+const noRecipient = (channel: Channel) => (channel === 'push' ? 'no_telegram_recipient' : `no_${channel}_recipient`);
+
+function clientRecipients(client: Client | null | undefined): Targets {
+    if (!client) return { emails: [], phones: [], chats: [], smsConsent: false };
     const phone = normalisePhone(client.billing_phone);
     return {
         emails: client.billing_email ? [client.billing_email] : [],
         phones: phone ? [phone] : [],
+        chats: [],
         smsConsent: Boolean(client.sms_consent) && !client.sms_opted_out_at
     };
 }
@@ -82,10 +98,10 @@ export async function dispatchWith(deps: EngineDeps, trigger: string, ctx: Ctx, 
 
     for (const rule of rules) {
         if (rule.when && !rule.when(ctx)) continue;
-        const targets = rule.audience === 'owner' ? { ...(await deps.ownerContacts()), smsConsent: true } : clientRecipients(ctx.client);
+        const targets: Targets = rule.audience === 'owner' ? { ...(await deps.ownerContacts()), smsConsent: true } : clientRecipients(ctx.client);
 
         for (const channel of rule.channels) {
-            const recipients = channel === 'email' ? targets.emails : targets.phones;
+            const recipients = recipientsFor(targets, channel);
             const key = (recipient: string) =>
                 opts.idempotent ? `${trigger}:${opts.entityType ?? 'none'}:${opts.entityId ?? 'none'}:${channel}:${recipient}${opts.dedupeSuffix ? `:${opts.dedupeSuffix}` : ''}` : null;
 
@@ -101,7 +117,7 @@ export async function dispatchWith(deps: EngineDeps, trigger: string, ctx: Ctx, 
                        them distinct from a real recipient's key, so the alert still
                        goes out once a recipient is finally configured. */
                     dedupeKey: key('(none)'),
-                    result: { configured: false, ok: false, skipped: `no_${channel}_recipient` }
+                    result: { configured: false, ok: false, skipped: noRecipient(channel) }
                 });
                 continue;
             }
@@ -138,6 +154,15 @@ async function sendOne(deps: EngineDeps, rule: Rule, channel: Channel, recipient
         if (!live) return { subject: msg.subject, preview: msg.text.slice(0, 200), result: { ...suppressed } };
         const result = await deps.sendEmail({ from, to: recipient, ...msg });
         return { subject: msg.subject, preview: msg.text.slice(0, 200), result };
+    }
+
+    if (channel === 'push') {
+        /* Owner self-notification: no consent or STOP list applies. */
+        if (!rule.push) return { result: { configured: false, ok: false, skipped: 'no_push_template' } };
+        const body = rule.push(ctx);
+        if (!live) return { preview: body.slice(0, 200), result: { ...suppressed } };
+        const result = await deps.sendPush({ to: recipient, body });
+        return { preview: body.slice(0, 200), result };
     }
 
     if (!rule.sms) return { result: { configured: false, ok: false, skipped: 'no_sms_template' } };

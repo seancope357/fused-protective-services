@@ -19,9 +19,10 @@ function fakeDeps(over: Partial<EngineDeps> = {}) {
     const deps: EngineDeps = {
         sendEmail: vi.fn(async () => ({ configured: true, ok: true, id: 'em' })),
         sendSms: vi.fn(async () => ({ configured: true, ok: true, sid: 'sm' })),
+        sendPush: vi.fn(async () => ({ configured: true, ok: true, id: '42' })),
         publicSender: () => 'Fused <dispatch@fusedprotectiveservices.com>',
         internalSender: () => 'Fused <dispatch@fusedprotectiveservices.com>',
-        ownerContacts: async () => ({ emails: ['owner@example.com'], phones: ['+15121111111'] }),
+        ownerContacts: async () => ({ emails: ['owner@example.com'], phones: ['+15121111111'], chats: ['111111'] }),
         isOptedOut: async () => false,
         log: async (row) => { log.push(row); },
         /* The suite is the production matrix unless a test says otherwise. */
@@ -39,13 +40,14 @@ describe('notification matrix', () => {
         }
     });
 
-    it('proposal_accepted goes to the owner by email and SMS; the copy goes to the client', async () => {
+    it('proposal_accepted goes to the owner by email and Telegram; the copy goes to the client', async () => {
         const { deps, log } = fakeDeps();
         const s = await dispatchWith(deps, 'proposal_accepted', { client: client(), quote: quote(), proposal: proposal(), link: 'https://x/portal' }, { entityType: 'proposal', entityId: 'p1', idempotent: true });
         expect(s).toEqual({ attempted: 2, sent: 2, failed: 0, skipped: 0 });
         expect(deps.sendEmail).toHaveBeenCalledTimes(1);
-        expect(deps.sendSms).toHaveBeenCalledTimes(1);
-        expect(log.map((l) => l.dedupeKey)).toEqual(['proposal_accepted:proposal:p1:email:owner@example.com', 'proposal_accepted:proposal:p1:sms:+15121111111']);
+        expect(deps.sendPush).toHaveBeenCalledTimes(1);
+        expect(deps.sendSms).not.toHaveBeenCalled();
+        expect(log.map((l) => l.dedupeKey)).toEqual(['proposal_accepted:proposal:p1:email:owner@example.com', 'proposal_accepted:proposal:p1:push:111111']);
         const copy = await dispatchWith(deps, 'proposal_accepted_copy', { client: client(), quote: quote(), proposal: proposal() });
         expect(copy.sent).toBe(1);
         const lastEmail = (deps.sendEmail as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0];
@@ -98,11 +100,12 @@ describe('notification matrix', () => {
 describe('outside production the engine dispatches nothing (SPEC-002)', () => {
     const preview = (over: Partial<EngineDeps> = {}) => fakeDeps({ isProduction: () => false, ...over });
 
-    it('renders and logs the owner alert but sends neither email nor SMS', async () => {
+    it('renders and logs the owner alert but sends neither email nor Telegram', async () => {
         const { deps, log } = preview();
         const summary = await dispatchWith(deps, 'proposal_accepted', { client: client(), quote: quote(), proposal: proposal() }, { entityType: 'proposal', entityId: 'p1' });
 
         expect(deps.sendEmail).not.toHaveBeenCalled();
+        expect(deps.sendPush).not.toHaveBeenCalled();
         expect(deps.sendSms).not.toHaveBeenCalled();
         expect(summary).toEqual({ attempted: 2, sent: 0, failed: 0, skipped: 2 });
         expect(log.map((l) => l.result.skipped)).toEqual(['non_production_env', 'non_production_env']);
@@ -198,6 +201,72 @@ describe('scheduler conditions', () => {
 });
 
 /* ==========================================================================
+   SPEC-013: owner pages go over Telegram, client texts stay on SMS.
+
+   The two owner rules were SMS-only and had never once been delivered (166
+   `no_sms_recipient` rows for one lead, in production). Texting yourself
+   needs no 10DLC, so they now page over Telegram. Texting a CLIENT is what
+   10DLC governs, so the client reminder must stay on SMS, untouched.
+   ========================================================================== */
+describe('owner pages go over Telegram (SPEC-013)', () => {
+    const lead = (): Lead => ({
+        ref_code: 'TX-FPS-0001', full_name: "Pat O'Neil_Jr", service_division: 'Restaurant, Bar & Nightlife Venue Security',
+        phone: '(512) 555-0123', id: 'lead-1'
+    } as Lead);
+    const job = { id: 'j1', job_number: 'J-1', title: 'Door detail', starts_at: '2026-09-10T01:00:00Z' } as Job;
+
+    it('the unanswered-lead page goes to every chat id, and never by SMS', async () => {
+        const { deps, log } = fakeDeps({ ownerContacts: async () => ({ emails: ['owner@example.com'], phones: ['+15121111111'], chats: ['111', '222'] }) });
+        const s = await dispatchWith(deps, 'lead_unanswered_2h', { lead: lead(), link: 'https://x/portal/leads/lead-1' });
+
+        expect(s).toEqual({ attempted: 2, sent: 2, failed: 0, skipped: 0 });
+        expect(deps.sendSms).not.toHaveBeenCalled();
+        const calls = (deps.sendPush as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0]);
+        expect(calls.map((c) => c.to)).toEqual(['111', '222']);
+        /* Plain text, name verbatim: no parse mode means nothing to escape. */
+        expect(calls[0].body).toContain("Pat O'Neil_Jr");
+        expect(calls[0].body).toContain('(512) 555-0123');
+        expect(log.every((l) => l.channel === 'push')).toBe(true);
+    });
+
+    it('skips the SMS consent and STOP gates, because the owner is paging themself', async () => {
+        const { deps } = fakeDeps({ isOptedOut: async () => true });
+        const s = await dispatchWith(deps, 'lead_unanswered_2h', { lead: lead() });
+        expect(s.sent).toBe(1);
+    });
+
+    it('a Telegram rejection is a failure, not a skip', async () => {
+        const { deps, log } = fakeDeps({ sendPush: vi.fn(async () => ({ configured: true, ok: false, error: 'telegram_403' })) });
+        const s = await dispatchWith(deps, 'lead_unanswered_2h', { lead: lead() });
+        expect(s.failed).toBe(1);
+        expect(log[0].result.error).toBe('telegram_403');
+    });
+
+    it('the client reminder still goes by SMS, and never by Telegram', async () => {
+        const { deps, log } = fakeDeps();
+        await dispatchWith(deps, 'job_reminder_24h', { client: client(), job });
+        expect(deps.sendPush).not.toHaveBeenCalled();
+        expect(log.map((l) => l.channel).sort()).toEqual(['email', 'sms']);
+    });
+
+    it('no rule sends a client anything over Telegram', () => {
+        for (const r of rules) {
+            if (r.channels.includes('push')) expect(r.audience, r.trigger).toBe('owner');
+        }
+        expect(rules.find((r) => r.trigger === 'lead_unanswered_2h')?.channels).toEqual(['push']);
+        expect(rules.find((r) => r.trigger === 'proposal_accepted')?.channels).toEqual(['email', 'push']);
+    });
+
+    it('outside production the page is rendered and logged, not sent', async () => {
+        const { deps, log } = fakeDeps({ isProduction: () => false });
+        await dispatchWith(deps, 'lead_unanswered_2h', { lead: lead() });
+        expect(deps.sendPush).not.toHaveBeenCalled();
+        expect(log[0].result.skipped).toBe('non_production_env');
+        expect(log[0].bodyPreview).toContain('TX-FPS-0001');
+    });
+});
+
+/* ==========================================================================
    Regression: an unsendable alert must not re-log every hour.
 
    Found in production 2026-10-07: `lead_unanswered_2h` had written 166 rows
@@ -216,22 +285,22 @@ describe('an alert nobody can receive is logged once, not hourly', () => {
         phone: '(512) 555-0123', id: 'lead-1'
     } as Lead);
 
-    it('carries a dedupe key when the owner has no phone configured', async () => {
-        const { deps, log } = fakeDeps({ ownerContacts: async () => ({ emails: [], phones: [] }) });
+    it('carries a dedupe key when the owner has no Telegram chat configured', async () => {
+        const { deps, log } = fakeDeps({ ownerContacts: async () => ({ emails: [], phones: [], chats: [] }) });
         const s = await dispatchWith(deps, 'lead_unanswered_2h', { lead: lead(), link: 'https://x/portal/leads/lead-1' },
             { entityType: 'client_quote', entityId: 'lead-1', idempotent: true });
 
         expect(s).toEqual({ attempted: 0, sent: 0, failed: 0, skipped: 1 });
-        expect(deps.sendSms).not.toHaveBeenCalled();
+        expect(deps.sendPush).not.toHaveBeenCalled();
         expect(log).toHaveLength(1);
-        expect(log[0].result.skipped).toBe('no_sms_recipient');
+        expect(log[0].result.skipped).toBe('no_telegram_recipient');
         /* The row the unique index can actually collapse. Without this the
            hourly tick writes an unbounded pile of identical rows. */
-        expect(log[0].dedupeKey).toBe('lead_unanswered_2h:client_quote:lead-1:sms:(none)');
+        expect(log[0].dedupeKey).toBe('lead_unanswered_2h:client_quote:lead-1:push:(none)');
     });
 
     it('is stable across ticks, so the hourly retry hits the same key', async () => {
-        const { deps, log } = fakeDeps({ ownerContacts: async () => ({ emails: [], phones: [] }) });
+        const { deps, log } = fakeDeps({ ownerContacts: async () => ({ emails: [], phones: [], chats: [] }) });
         const ctx = { lead: lead(), link: 'https://x/portal/leads/lead-1' };
         const opts = { entityType: 'client_quote', entityId: 'lead-1', idempotent: true } as const;
         for (let hour = 0; hour < 24; hour++) await dispatchWith(deps, 'lead_unanswered_2h', ctx, opts);
@@ -240,11 +309,11 @@ describe('an alert nobody can receive is logged once, not hourly', () => {
         const keys = new Set(log.map((l) => l.dedupeKey));
         expect(keys.size).toBe(1);
         /* Asserted explicitly: a set of 24 `undefined`s also has size 1. */
-        expect([...keys][0]).toBe('lead_unanswered_2h:client_quote:lead-1:sms:(none)');
+        expect([...keys][0]).toBe('lead_unanswered_2h:client_quote:lead-1:push:(none)');
     });
 
     it('still writes no dedupe key when the caller is not idempotent', async () => {
-        const { deps, log } = fakeDeps({ ownerContacts: async () => ({ emails: [], phones: [] }) });
+        const { deps, log } = fakeDeps({ ownerContacts: async () => ({ emails: [], phones: [], chats: [] }) });
         await dispatchWith(deps, 'lead_unanswered_2h', { lead: lead() }, { entityType: 'client_quote', entityId: 'lead-1' });
         expect(log[0].dedupeKey ?? null).toBeNull();
     });

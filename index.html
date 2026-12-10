@@ -948,56 +948,160 @@
             <div class="section-head" data-reveal>
                 <span class="section-tag">Direct Operational Booking</span>
                 <h2 class="section-title">Request a Security Detail Quote</h2>
-                <p class="section-desc">Tell us where and when you need coverage. Fused will review your request and contact you about the next steps.</p>
+                <p class="section-desc">Three short steps. Tell us where and when you need coverage. Fused will review your request and contact you about the next steps.</p>
             </div></div>
 
             <div class="form-shell" data-reveal>
-                <noscript>
-                    <p class="quote-no-script">Online requests need JavaScript. <a href="mailto:dispatch@fusedprotectiveservices.com" class="">Email Fused for a quote</a>.</p>
-                </noscript>
+                <ol class="form-progress" data-step-progress hidden>
+                    <li data-progress-step="service"><span class="form-progress-dot" aria-hidden="true">1</span><span class="form-progress-label">Service</span></li><li data-progress-step="details"><span class="form-progress-dot" aria-hidden="true">2</span><span class="form-progress-label">Where &amp; when</span></li><li data-progress-step="contact"><span class="form-progress-dot" aria-hidden="true">3</span><span class="form-progress-label">Your details</span></li>
+                </ol>
+
+                <!-- method=post: without script a native submit must never put
+                     contact details in the URL (and so in logs and history). -->
                 <form id="securityQuoteForm" method="post" novalidate>
-                    <div class="form-row-2col">
+                    <noscript><p class="quote-no-script">Online requests need JavaScript. <a href="mailto:dispatch@fusedprotectiveservices.com" class="">Email Fused for a quote</a>.</p></noscript>
+                    <fieldset class="form-step" data-step="service" id="formDivision">
 
-                        <div class="form-field">
-                            <label for="formName">Point of Contact Name</label>
-                            <input type="text" id="formName" name="formName" placeholder="Full name" required>
+                        <legend class="form-step-title">
+                            <span class="form-step-focus" role="heading" aria-level="3" tabindex="-1">
+                                <span class="form-step-count" data-step-count hidden>Step 1 of 3</span>
+                                <span class="form-step-heading">What do you need protected?</span>
+                            </span>
+                        </legend>
+                        <p class="form-step-lead">Pick the closest fit. You can add details in the next step.</p>
+                        <div class="choice-grid">
+                            <label class="choice-card">
+                                <input type="radio" name="formDivision" value="Executive &amp; VIP Close Protection (Level IV PPO)" required>
+                                <span class="choice-icon"><svg viewBox="0 0 32 32" aria-hidden="true" class="choice-svg">
+    <path d="M16 2 L27 6 V15 C27 22 16 29 16 29 C16 29 5 22 5 15 V6 L16 2 Z" stroke="url(#tacticalGoldGrad)" stroke-width="1.6" fill="none"/>
+    <circle cx="16" cy="14" r="5.5" stroke="url(#tacticalGoldGrad)" stroke-width="1.2" fill="none" stroke-dasharray="2 1"/>
+    <circle cx="16" cy="14" r="2.5" fill="url(#tacticalGoldGrad)"/>
+    <line x1="16" y1="5" x2="16" y2="8" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <line x1="16" y1="20" x2="16" y2="23" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <line x1="7" y1="14" x2="10" y2="14" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <line x1="22" y1="14" x2="25" y2="14" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <path d="M12 24 C13 25 15 26 16 26 C17 26 19 25 20 24" stroke="url(#tacticalGoldGrad)" stroke-width="1.2" fill="none"/></svg></span>
+                                <span class="choice-text">
+                                    <span class="choice-title">Executive Close Protection</span>
+                                    <span class="choice-desc">Plainclothes concealed armed escort and advance security details for high-profile individuals and executives.</span>
+                                </span>
+                            </label>
+                            <label class="choice-card">
+                                <input type="radio" name="formDivision" value="Special Event &amp; Venue Security" required>
+                                <span class="choice-icon"><svg viewBox="0 0 32 32" aria-hidden="true" class="choice-svg">
+    <path d="M4 26 V10 L16 3 L28 10 V26" stroke="url(#tacticalGoldGrad)" stroke-width="1.6" fill="none"/>
+    <path d="M10 26 V15 C10 12 22 12 22 15 V26" stroke="url(#tacticalGoldGrad)" stroke-width="1.4" fill="none"/>
+    <line x1="2" y1="26" x2="30" y2="26" stroke="url(#tacticalGoldGrad)" stroke-width="1.8"/>
+    <circle cx="16" cy="9" r="2" fill="url(#tacticalGoldGrad)"/>
+    <path d="M16 17 V22" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <circle cx="6" cy="10" r="1.5" fill="url(#tacticalGoldGrad)"/>
+    <circle cx="26" cy="10" r="1.5" fill="url(#tacticalGoldGrad)"/>
+    <path d="M12 26 V20 H20 V26" stroke="url(#tacticalGoldGrad)" stroke-width="1" fill="none"/></svg></span>
+                                <span class="choice-text">
+                                    <span class="choice-title">Special Event &amp; Venue Security</span>
+                                    <span class="choice-desc">Guest access control, VIP area isolation, and de-escalation for weddings, galas, and corporate summits.</span>
+                                </span>
+                            </label>
+                            <label class="choice-card">
+                                <input type="radio" name="formDivision" value="Commercial &amp; Property Patrol" required>
+                                <span class="choice-icon"><svg viewBox="0 0 32 32" aria-hidden="true" class="choice-svg">
+    <rect x="5" y="8" width="10" height="18" rx="1" stroke="url(#tacticalGoldGrad)" stroke-width="1.4" fill="none"/>
+    <rect x="17" y="4" width="10" height="22" rx="1" stroke="url(#tacticalGoldGrad)" stroke-width="1.4" fill="none"/>
+    <line x1="8" y1="12" x2="12" y2="12" stroke="url(#tacticalGoldGrad)" stroke-width="1"/>
+    <line x1="8" y1="16" x2="12" y2="16" stroke="url(#tacticalGoldGrad)" stroke-width="1"/>
+    <line x1="8" y1="20" x2="12" y2="20" stroke="url(#tacticalGoldGrad)" stroke-width="1"/>
+    <line x1="20" y1="8" x2="24" y2="8" stroke="url(#tacticalGoldGrad)" stroke-width="1"/>
+    <line x1="20" y1="12" x2="24" y2="12" stroke="url(#tacticalGoldGrad)" stroke-width="1"/>
+    <line x1="20" y1="16" x2="24" y2="16" stroke="url(#tacticalGoldGrad)" stroke-width="1"/>
+    <line x1="20" y1="20" x2="24" y2="20" stroke="url(#tacticalGoldGrad)" stroke-width="1"/>
+    <circle cx="22" cy="4" r="1.5" fill="url(#tacticalGoldGrad)"/>
+    <path d="M2 28 H30" stroke="url(#tacticalGoldGrad)" stroke-width="1.8"/>
+    <path d="M22 1 A5 5 0 0 1 27 6" stroke="url(#tacticalGoldGrad)" stroke-width="1" stroke-dasharray="2 1" fill="none"/></svg></span>
+                                <span class="choice-text">
+                                    <span class="choice-title">Commercial Property &amp; Asset Patrol</span>
+                                    <span class="choice-desc">Marked mobile patrols and static armed guard posts for office complexes, retail centers, and business parks.</span>
+                                </span>
+                            </label>
+                            <label class="choice-card">
+                                <input type="radio" name="formDivision" value="Construction Site Security" required>
+                                <span class="choice-icon"><svg viewBox="0 0 32 32" aria-hidden="true" class="choice-svg">
+    <rect x="5" y="12" width="22" height="7" rx="1" stroke="url(#tacticalGoldGrad)" stroke-width="1.5" fill="none"/>
+    <line x1="7" y1="19" x2="12" y2="12" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <line x1="13" y1="19" x2="18" y2="12" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <line x1="19" y1="19" x2="24" y2="12" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <line x1="8" y1="19" x2="8" y2="28" stroke="url(#tacticalGoldGrad)" stroke-width="1.4"/>
+    <line x1="24" y1="19" x2="24" y2="28" stroke="url(#tacticalGoldGrad)" stroke-width="1.4"/>
+    <circle cx="16" cy="9" r="1.8" fill="url(#tacticalGoldGrad)"/>
+    <line x1="16" y1="10.8" x2="16" y2="12" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <path d="M7 8 A 11 11 0 0 1 25 8" stroke="url(#tacticalGoldGrad)" stroke-width="1" stroke-dasharray="2 1" fill="none"/>
+    <path d="M2 28 H30" stroke="url(#tacticalGoldGrad)" stroke-width="1.8"/></svg></span>
+                                <span class="choice-text">
+                                    <span class="choice-title">Construction Site Defense</span>
+                                    <span class="choice-desc">Gate access control, night patrol, and equipment loss prevention for active development sites.</span>
+                                </span>
+                            </label>
+                            <label class="choice-card">
+                                <input type="radio" name="formDivision" value="Private Estate &amp; Ranch Defense" required>
+                                <span class="choice-icon"><svg viewBox="0 0 32 32" aria-hidden="true" class="choice-svg">
+    <path d="M3 26 V12 L16 3 L29 12 V26" stroke="url(#tacticalGoldGrad)" stroke-width="1.5" fill="none"/>
+    <path d="M7 26 V15 L16 8 L25 15 V26" stroke="url(#tacticalGoldGrad)" stroke-width="1.2" fill="none"/>
+    <line x1="16" y1="8" x2="16" y2="26" stroke="url(#tacticalGoldGrad)" stroke-width="1.2"/>
+    <line x1="7" y1="20" x2="25" y2="20" stroke="url(#tacticalGoldGrad)" stroke-width="1"/>
+    <circle cx="16" cy="14" r="2.5" fill="url(#tacticalGoldGrad)"/>
+    <line x1="1" y1="26" x2="31" y2="26" stroke="url(#tacticalGoldGrad)" stroke-width="2"/>
+    <path d="M12 26 V22 C12 20 20 20 20 22 V26" stroke="url(#tacticalGoldGrad)" stroke-width="1.2" fill="none"/></svg></span>
+                                <span class="choice-text">
+                                    <span class="choice-title">Private Estate &amp; Ranch Defense</span>
+                                    <span class="choice-desc">Gatehouse access management, roving acreage patrols, and rapid alarm response for private residences and ranch properties.</span>
+                                </span>
+                            </label>
+                            <label class="choice-card">
+                                <input type="radio" name="formDivision" value="Emergency Tactical Dispatch" required>
+                                <span class="choice-icon"><svg viewBox="0 0 32 32" aria-hidden="true" class="choice-svg">
+    <polygon points="17,2 7,16 15,16 13,30 25,14 17,14" fill="url(#tacticalGoldGrad)" stroke="url(#tacticalGoldGrad)" stroke-width="1"/>
+    <circle cx="16" cy="16" r="13" stroke="url(#tacticalGoldGrad)" stroke-width="1.2" stroke-dasharray="3 2" fill="none"/>
+    <circle cx="16" cy="16" r="9" stroke="url(#tacticalGoldGrad)" stroke-width="0.8" fill="none"/>
+    <path d="M4 16 H1 M31 16 H28 M16 4 V1 M16 31 V28" stroke="url(#tacticalGoldGrad)" stroke-width="1.5"/></svg></span>
+                                <span class="choice-text">
+                                    <span class="choice-title">Emergency Tactical Dispatch</span>
+                                    <span class="choice-desc">Short-notice armed officer deployment for high-risk threats and property vulnerabilities.</span>
+                                </span>
+                            </label>
+                            <label class="choice-card">
+                                <input type="radio" name="formDivision" value="Restaurant, Bar &amp; Nightlife Venue Security" required>
+                                <span class="choice-icon"><svg viewBox="0 0 32 32" aria-hidden="true" class="choice-svg">
+    <path d="M6 5 H26 L16 17 Z" stroke="url(#tacticalGoldGrad)" stroke-width="1.5" fill="none"/>
+    <line x1="9" y1="9" x2="23" y2="9" stroke="url(#tacticalGoldGrad)" stroke-width="1" stroke-dasharray="2 1"/>
+    <circle cx="13" cy="12" r="1.6" fill="url(#tacticalGoldGrad)"/>
+    <line x1="16" y1="17" x2="16" y2="26" stroke="url(#tacticalGoldGrad)" stroke-width="1.4"/>
+    <line x1="10" y1="26" x2="22" y2="26" stroke="url(#tacticalGoldGrad)" stroke-width="1.6"/>
+    <path d="M3 21 V29 M29 21 V29" stroke="url(#tacticalGoldGrad)" stroke-width="1.4"/>
+    <path d="M3 22 C7 19 10 19 12 22" stroke="url(#tacticalGoldGrad)" stroke-width="1" fill="none"/>
+    <path d="M20 22 C22 19 25 19 29 22" stroke="url(#tacticalGoldGrad)" stroke-width="1" fill="none"/>
+    <path d="M2 29 H30" stroke="url(#tacticalGoldGrad)" stroke-width="1.8"/></svg></span>
+                                <span class="choice-text">
+                                    <span class="choice-title">Restaurant, Bar &amp; Nightlife Venue Security</span>
+                                    <span class="choice-desc">Door control, ID verification, patron de-escalation, and closing-time protection for restaurants, bars, lounges, and nightclubs.</span>
+                                </span>
+                            </label>
                         </div>
+                        <p class="form-danger"><svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> <span>If anyone is in danger right now, call 911. Do not wait for a website reply.</span></p>
 
-                        <div class="form-field">
-                            <label for="formCompany">Company / Organization Name</label>
-                            <input type="text" id="formCompany" name="formCompany" placeholder="Organization">
+                        <div class="form-step-nav" data-step-nav hidden>
+                            <button type="button" class="btn-gold btn-gold--lg form-next" data-action="step-next">Continue</button>
                         </div>
-                    </div>
+                    </fieldset>
 
-                    <div class="form-row-2col">
+                    <fieldset class="form-step" data-step="details">
 
-                        <div class="form-field">
-                            <label for="formPhone">Direct Phone Number</label>
-                            <input type="tel" id="formPhone" name="formPhone" placeholder="(512) 000-0000" required>
-                        </div>
-
-                        <div class="form-field">
-                            <label for="formEmail">Email Address</label>
-                            <input type="email" id="formEmail" name="formEmail" placeholder="name@company.com" required>
-                        </div>
-                    </div>
-
-                    <div class="form-row-2col">
-                        <div class="form-field">
-                            <label for="formDivision">Service Division</label>
-                            <select id="formDivision" name="formDivision">
-                                <option value="Executive &amp; VIP Close Protection (Level IV PPO)">Executive &amp; VIP Close Protection (Level IV PPO)</option><option value="Special Event &amp; Venue Security">Special Event &amp; Venue Security</option><option value="Commercial &amp; Property Patrol">Commercial &amp; Property Patrol</option><option value="Construction Site Security">Construction Site Security</option><option value="Private Estate &amp; Ranch Defense">Private Estate &amp; Ranch Defense</option><option value="Emergency Tactical Dispatch">Emergency Tactical Dispatch</option><option value="Restaurant, Bar &amp; Nightlife Venue Security">Restaurant, Bar &amp; Nightlife Venue Security</option>
-                            </select>
-                        </div>
-                        <div class="form-field">
-                            <label for="formArmedPreference">Armed / Unarmed Preference</label>
-                            <select id="formArmedPreference" name="formArmedPreference">
-                                <option value="Armed Commissioned Officers (Level III / IV)">Armed Commissioned Officers (Level III / IV)</option><option value="Unarmed Uniformed Security (Level II)">Unarmed Uniformed Security (Level II)</option><option value="Mixed Detail (Armed Tactical + Uniformed Concierge)">Mixed Detail (Armed Tactical + Uniformed Concierge)</option><option value="Command Recommendation Based on Assessment">Command Recommendation Based on Assessment</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="form-row-2col">
+                        <legend class="form-step-title">
+                            <span class="form-step-focus" role="heading" aria-level="3" tabindex="-1">
+                                <span class="form-step-count" data-step-count hidden>Step 2 of 3</span>
+                                <span class="form-step-heading">Where and when?</span>
+                            </span>
+                        </legend>
+                        <p class="form-step-lead">A city and rough dates are enough to start.</p>
+                        <div class="form-row-2col">
 
                         <div class="form-field">
                             <label for="formLocation">Deployment Location / Venue</label>
@@ -1008,29 +1112,89 @@
                             <label for="formSchedule">Estimated Shift Schedule &amp; Date(s)</label>
                             <input type="text" id="formSchedule" name="formSchedule" placeholder="e.g. October 24-26, 6pm - 2am daily" required>
                         </div>
-                    </div>
+                        </div>
+                        <div class="form-row-2col">
+                            <div class="form-field">
+                                <label for="formArmedPreference">Armed / Unarmed Preference</label>
+                                <select id="formArmedPreference" name="formArmedPreference">
+                                    <option value="Armed Commissioned Officers (Level III / IV)">Armed Commissioned Officers (Level III / IV)</option><option value="Unarmed Uniformed Security (Level II)">Unarmed Uniformed Security (Level II)</option><option value="Mixed Detail (Armed Tactical + Uniformed Concierge)">Mixed Detail (Armed Tactical + Uniformed Concierge)</option><option value="Command Recommendation Based on Assessment" selected>Command Recommendation Based on Assessment</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-field full-span form-field--notes">
+                            <label for="formNotes">Mission Specifics &amp; Threat Parameters <span class="form-optional">(optional)</span></label>
+                            <textarea id="formNotes" name="formNotes" rows="4" placeholder="Detail any VIP arrivals, high-value assets, crowd size, access control checkpoints, or specific security protocols required..."></textarea>
+                        </div>
 
-                    <div class="form-field full-span form-field--notes">
-                        <label for="formNotes">Mission Specifics &amp; Threat Parameters</label>
-                        <textarea id="formNotes" name="formNotes" rows="4" placeholder="Detail any VIP arrivals, high-value assets, crowd size, access control checkpoints, or specific security protocols required..."></textarea>
-                    </div>
+                        <div class="form-step-nav" data-step-nav hidden>
+                            <button type="button" class="btn-secondary-glass form-back" data-action="step-back">Back</button>
+                            <button type="button" class="btn-gold btn-gold--lg form-next" data-action="step-next">Continue</button>
+                        </div>
+                    </fieldset>
 
-                    <div class="form-consent">
-                        <input type="checkbox" id="formSmsConsent" name="formSmsConsent" value="yes">
-                        <label for="formSmsConsent">I agree to receive text messages from Fused Protective Services about my request, my details and invoices at the number provided. Message and data rates may apply. Reply STOP to opt out. See the <a href="sms-consent">SMS Program Terms</a> and <a href="privacy">Privacy Policy</a>.</label>
-                    </div>
-                    <!-- Honeypot: hidden from people, filled by bots, checked by /api/intake -->
-                    <div class="hp-field" aria-hidden="true">
-                        <label for="formWebsite">Leave this field empty</label>
-                        <input type="text" id="formWebsite" name="website" tabindex="-1" autocomplete="off">
-                    </div>
-                    <button type="submit" class="btn-gold btn-gold--block btn-gold--lg">
-                        Submit Confidential Security Request
-                    </button>
-                    <p class="form-assurance">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> <span>Read our <a class="form-policy-link" href="privacy">Privacy Policy</a> for how Fused uses your request details.</span>
-                    </p>
+                    <fieldset class="form-step" data-step="contact">
+
+                        <legend class="form-step-title">
+                            <span class="form-step-focus" role="heading" aria-level="3" tabindex="-1">
+                                <span class="form-step-count" data-step-count hidden>Step 3 of 3</span>
+                                <span class="form-step-heading">Where should we send your quote?</span>
+                            </span>
+                        </legend>
+                        <div class="form-summary" data-quote-summary hidden>
+                            <div class="form-summary-top">
+                                <p class="form-summary-head">Your request</p>
+                                <button type="button" class="form-summary-edit" data-action="step-goto" data-target="service">Change</button>
+                            </div>
+                            <dl class="form-summary-list" data-summary-list></dl>
+                        </div>
+                        <div class="form-row-2col">
+
+                        <div class="form-field">
+                            <label for="formName">Point of Contact Name</label>
+                            <input type="text" id="formName" name="formName" placeholder="Full name" required autocomplete="name">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="formPhone">Direct Phone Number</label>
+                            <input type="tel" id="formPhone" name="formPhone" placeholder="(512) 000-0000" required autocomplete="tel">
+                        </div>
+                        </div>
+                        <div class="form-row-2col">
+
+                        <div class="form-field">
+                            <label for="formEmail">Email Address</label>
+                            <input type="email" id="formEmail" name="formEmail" placeholder="name@company.com" required autocomplete="email">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="formCompany">Company / Organization Name <span class="form-optional">(optional)</span></label>
+                            <input type="text" id="formCompany" name="formCompany" placeholder="Organization" autocomplete="organization">
+                        </div>
+                        </div>
+
+                        <div class="form-consent">
+                            <input type="checkbox" id="formSmsConsent" name="formSmsConsent" value="yes">
+                            <label for="formSmsConsent">I agree to receive text messages from Fused Protective Services about my request, my details and invoices at the number provided. Message and data rates may apply. Reply STOP to opt out. See the <a href="sms-consent">SMS Program Terms</a> and <a href="privacy">Privacy Policy</a>.</label>
+                        </div>
+                        <!-- Honeypot: hidden from people, filled by bots, checked by /api/intake -->
+                        <div class="hp-field" aria-hidden="true">
+                            <label for="formWebsite">Leave this field empty</label>
+                            <input type="text" id="formWebsite" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+                        <div class="form-step-nav form-step-nav--submit">
+                            <button type="button" class="btn-secondary-glass form-back" data-action="step-back" data-step-nav hidden>Back</button>
+                            <button type="submit" class="btn-gold btn-gold--block btn-gold--lg">
+                                Submit Confidential Security Request
+                            </button>
+                        </div>
+                        <p class="form-assurance">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> <span>We do not sell your details or send marketing messages. See our <a class="form-policy-link" href="privacy">Privacy Policy</a>.</span>
+                        </p>
+                    </fieldset>
                     <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+                    <div class="form-sent" data-form-sent hidden>
+                        <button type="button" class="btn-secondary-glass" data-action="start-over">Start another request</button>
+                    </div>
                 </form>
             </div>
         </div>
@@ -1090,6 +1254,7 @@
 
     <div class="floating-dispatch-bar">
         <a href="mailto:dispatch@fusedprotectiveservices.com" class="btn-quick-call">Email Fused</a>
+        <a href="#quote" class="btn-quick-quote">Get a quote</a>
     </div>
 
     <footer class="footer-block">
@@ -1186,6 +1351,12 @@
       }
     ]
   },
+  "emergency": {
+    "guidance": "If anyone is in danger right now, call 911. Do not wait for a website reply.",
+    "divisions": [
+      "Emergency Tactical Dispatch"
+    ]
+  },
   "aerialInquiry": {
     "service": "aerial",
     "tag": "Fused / Drone protection inquiry",
@@ -1255,7 +1426,8 @@
         "division": "Emergency Tactical Dispatch",
         "armed": "Armed Commissioned Officers (Level III / IV)"
       }
-    }
+    },
+    "dangerFor": "rapid"
   },
   "estimator": {
     "tiers": {

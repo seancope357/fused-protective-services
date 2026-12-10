@@ -12,6 +12,8 @@ await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 const checks = [], errors = [];
 const check = (name, ok) => { checks.push({ name, pass: Boolean(ok) }); assert.ok(ok, name); };
+const division = page => page.evaluate(() => document.querySelector('#formDivision input:checked')?.value ?? '');
+const step = (page, id) => page.locator(`[data-step="${id}"] [data-action="step-next"]`);
 try {
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
@@ -69,14 +71,20 @@ try {
     await page.locator('.aerial-inquiry').first().click();
     await page.locator('#quote h2').filter({ hasText: aerial.inquiry.title }).waitFor();
     check('CTA reaches the drone-specific inquiry form', new URL(page.url()).searchParams.get('service') === 'aerial');
-    check('property division has no silent PPO default', await page.locator('#formDivision').inputValue() === '');
-    check('original seven divisions retained', await page.locator('#formDivision option').count() === divisions.length + 1);
+    check('property division has no silent PPO default', await division(page) === '');
+    check('original seven divisions retained', await page.locator('#formDivision input[type=radio]').count() === divisions.length);
+    check('service step uses the drone prompt', (await page.locator('[data-step="service"] .form-step-heading').textContent()).trim() === aerial.inquiry.divisionPrompt);
+    check('drone notes label keeps its optional marker', /\(optional\)$/.test((await page.locator('label[for="formNotes"]').textContent()).trim()));
     check('armed preference starts with recommendation', /Recommendation/.test(await page.locator('#formArmedPreference').inputValue()));
     await page.screenshot({ path: `${OUT}/inquiry-375.png` });
-    for (const [id, value] of Object.entries({ formName: 'Aerial Preview', formPhone: '5125550100', formEmail: 'preview@example.com', formLocation: 'Preview property', formSchedule: 'Dates to discuss', formNotes: 'North gate and 20 acres.' })) await page.locator(`#${id}`).fill(value);
-    await page.locator('#securityQuoteForm [type=submit]').click();
-    check('division choice required before sending', !payload && await page.locator('#formDivision').evaluate(el => !el.validity.valid));
-    await page.locator('#formDivision').selectOption(divisions.find(d => d.code.includes('RANCH')).quoteValue);
+    await step(page, 'service').click();
+    check('division choice required before sending', !payload && await page.locator('#formDivision input[type=radio]').first().evaluate(el => !el.validity.valid)
+        && await page.locator('[data-step="service"]').isVisible());
+    await page.locator('.choice-card', { hasText: divisions.find(d => d.code.includes('RANCH')).heading }).click();
+    await step(page, 'service').click();
+    for (const [id, value] of Object.entries({ formLocation: 'Preview property', formSchedule: 'Dates to discuss', formNotes: 'North gate and 20 acres.' })) await page.locator(`#${id}`).fill(value);
+    await step(page, 'details').click();
+    for (const [id, value] of Object.entries({ formName: 'Aerial Preview', formPhone: '5125550100', formEmail: 'preview@example.com' })) await page.locator(`#${id}`).fill(value);
     for (const mode of ['failed', 'offline', 'invalid']) {
         delivery = mode;
         await page.locator('#securityQuoteForm [type=submit]').click();
@@ -95,11 +103,14 @@ try {
     await page.goto(BASE + '/?service=unknown#quote');
     check('unknown service leaves standard quote copy alone', !(await page.locator('#quote h2').textContent()).includes('drone'));
     await page.goto(BASE + '/');
-    check('normal form keeps original seven division options', await page.locator('#formDivision option').count() === 7);
+    check('normal form keeps original seven division options', await page.locator('#formDivision input[type=radio]').count() === 7);
     const plainContext = await browser.newContext({ javaScriptEnabled: false });
     const plain = await plainContext.newPage();
     await plain.goto(BASE + '/aerial');
     check('no-JavaScript offer and inquiry remain available', await plain.locator('.aerial-inquiry').count() === 4 && (await plain.locator('h1').textContent()).includes('Drone patrols'));
+    await plain.goto(BASE + '/');
+    check('no-JavaScript quote form shows every step and field', await plain.locator('#securityQuoteForm [data-step]:visible').count() === 3
+        && await plain.locator('#formName').isVisible() && await plain.locator('#formDivision input[type=radio]').count() === 7);
     await plainContext.close();
     await page.goto(pathToFileURL(process.cwd() + '/docs/fused-aerial-competitive-brief-2026-10-20.html').href);
     check('research brief renders four sections and embedded styling', await page.locator('section').count() === 4 && await page.locator('style').count() === 1);

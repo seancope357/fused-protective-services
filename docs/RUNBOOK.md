@@ -30,9 +30,12 @@ Only the portal needs Stripe webhook and cron secrets.
 4. **Resend** — verify the domain, install, set `DISPATCH_ALERT_FROM`. Until this is done
    nobody but the Resend account owner receives email, and client magic links cannot be
    delivered — clients cannot sign in.
-5. **Twilio** — number, A2P 10DLC, inbound webhook, variables.
-6. **Stripe** — keys, webhook endpoint, ACH enabled.
-7. **Custom domains** — `fusedprotectiveservices.com` and `app.fusedprotectiveservices.com`.
+5. **Telegram** — owner pages: emergency leads, the 2-hour unanswered lead, proposal
+   accepted (§3t). Free, about five minutes. **Do this before Twilio.**
+6. **Twilio** — client texts only. Number, A2P 10DLC, inbound webhook, variables.
+   Not needed for launch.
+7. **Stripe** — keys, webhook endpoint, ACH enabled.
+8. **Custom domains** — `fusedprotectiveservices.com` and `app.fusedprotectiveservices.com`.
 
 Each section ends with a verification step. Do not move on until it passes.
 
@@ -170,7 +173,56 @@ arrives and opens the client portal.
 
 ---
 
-## 3. Twilio (SMS)
+## 3t. Telegram (owner pages) — SPEC-013
+
+Every alert where the business pages **itself** goes over the Telegram Bot API: the
+emergency-lead page from `api/intake.mjs`, plus the portal's `lead_unanswered_2h` and
+`proposal_accepted` rules. Telegram is free and needs no carrier registration. Texting
+your own phone was never what 10DLC governs. Client texts stay on Twilio (§3).
+
+Until both variables are set, every one of these pages is logged
+`skipped` / `no_telegram_recipient` in Portal → Message log. Nobody is paged.
+
+### 3t-a. Create the bot and find the chat ids (human steps, ~5 min)
+
+1. In Telegram, open **@BotFather** and send `/newbot`. Name it e.g. *Fused Dispatch*,
+   with a username ending in `bot`. BotFather replies with the **token**
+   (`123456789:AA…`). The token is a password: paste it only into Vercel.
+2. Each person who should be paged (Cameron, and Sean during the first weeks) opens
+   the new bot and taps **Start**. A bot cannot message someone who has not started it,
+   and a send to them fails as `telegram_403`.
+3. Get each person's **chat id**. With the token in your clipboard, open
+   `https://api.telegram.org/bot<token>/getUpdates` in a browser **on your own machine**
+   and read `message.chat.id` for each person who tapped Start. Do not paste that URL
+   anywhere else, because it contains the token.
+4. Use direct chat ids, not a group (SPEC-013, open decision 3): lead names and phone
+   numbers appear in the message.
+5. On Cameron's phone, confirm Telegram notifications are allowed **and** break through
+   Do Not Disturb / Focus. A page nobody hears is worse than no page.
+
+### 3t-b. Variables (both projects, Production only)
+
+| Variable | Value |
+| :--- | :--- |
+| `TELEGRAM_BOT_TOKEN` | From BotFather. Sensitive. |
+| `TELEGRAM_ALERT_CHAT_IDS` | Comma-separated chat ids, e.g. `123456789,987654321`. |
+
+Set both on the marketing-site project (emergency page from intake) **and** the portal
+project (the 2-hour and proposal-accepted pages), then redeploy each.
+
+**Verify.** `GET /api/health` on both projects reports `configured.telegram: true`, and
+Portal → Settings shows *Urgent alerts to your phone (Telegram)* as ready. Then submit
+the quote form on production with **Emergency Tactical Dispatch** selected and a name
+starting `TEST`. Every chat id receives the page within seconds, and Portal → Message
+log shows one `push` row per chat id, status `sent`. Delete the test lead afterwards.
+
+---
+
+## 3. Twilio (SMS, client-facing only)
+
+Since SPEC-013 no owner alert uses SMS: owner pages go over Telegram (§3t). Twilio is
+needed only to text **clients** (the day-before job reminder), and that is exactly what
+A2P 10DLC governs. It is not a launch blocker. The email reminder goes out regardless.
 
 ### 3a. Account, number, registration
 
@@ -189,11 +241,10 @@ arrives and opens the client portal.
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Twilio console. The auth token also verifies inbound webhook signatures. |
 | `TWILIO_MESSAGING_SERVICE_SID` | The 10DLC-registered service (`MG…`). Preferred. |
 | `TWILIO_FROM` | Fallback only: one E.164 number. |
-| `DISPATCH_ALERT_SMS_TO` | Cameron's mobile, E.164. Overridable in Portal → Settings. |
+| `DISPATCH_ALERT_SMS_TO` | No longer used for owner pages (those are Telegram, §3t). Kept for a future owner SMS route. |
 
-**Verify.** Submit the quote form with **Emergency Tactical Dispatch** selected; the
-text arrives at `DISPATCH_ALERT_SMS_TO` and Portal → Message log shows `sent`. Reply
-STOP from that phone; `sms_opt_outs` gains a row.
+**Verify.** Text a consenting test client's number from a job reminder; Portal → Message
+log shows `sent`. Reply STOP from that phone; `sms_opt_outs` gains a row.
 
 ---
 
@@ -551,8 +602,10 @@ delete it.
 | `SENTRY_DSN` | portal | Sentry, server and edge runtimes only. Nothing breaks without it — `initSentry()` logs that it is unset and returns false; errors are still logged and still emailed. **This is the normal state today**; there is no Sentry project yet. A browser DSN would be `NEXT_PUBLIC_SENTRY_DSN` *and* a `connect-src` change, which a test currently blocks on purpose. |
 | `ALERT_DEDUPE_SECONDS` | both | optional; defaults to 900 (15 min). Only worth setting during a noisy incident. Non-numeric or non-positive falls back to 900. |
 | `DISPATCH_ALERT_TO` | both | owner alert inbox (fallback for Settings) |
-| `DISPATCH_ALERT_SMS_TO` | both | owner alert mobile (fallback for Settings) |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | both | SMS; inbound signature check |
+| `DISPATCH_ALERT_SMS_TO` | both | unused since SPEC-013; owner pages go over Telegram |
+| `TELEGRAM_BOT_TOKEN` | both | owner pages over Telegram (§3t). Sensitive. Without it every owner page logs `no_telegram_recipient` |
+| `TELEGRAM_ALERT_CHAT_IDS` | both | comma-separated chat ids that receive owner pages (§3t) |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | both | client SMS only; inbound signature check |
 | `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM` | both | SMS sender |
 | `VERCEL_ENV` | both | set automatically by Vercel; the only input to `deployEnv()`. Absent means development, so a non-Vercel runtime never sends. **Never set this by hand.** |
 | `DISPATCH_ALERT_WEBHOOK` | root | optional JSON forward |

@@ -23,7 +23,8 @@ export const legalPages = [
         description: `How ${site.name} collects, uses and protects the information you share with us.`,
         reviewed: false,
         reviewedOn: null,
-        effective,
+        // Telegram added to the service providers, 2026-11-29.
+        effective: '2026-11-29',
         sections: [
             {
                 heading: 'What we collect',
@@ -44,7 +45,7 @@ export const legalPages = [
             {
                 heading: 'Who we share it with',
                 body: [
-                    'Service providers that operate the platform on our behalf: Supabase (database and authentication), Vercel (hosting), Resend (email), Twilio (text messages) and Stripe (payments). Each processes your information only to provide its service to us.',
+                    'Service providers that operate the platform on our behalf: Supabase (database and authentication), Vercel (hosting), Resend (email), Twilio (text messages), Telegram (instant alerts to our own staff about urgent requests, carrying only your reference number and callback phone number) and Stripe (payments). Each processes your information only to provide its service to us.',
                     'Law enforcement or regulators when required by law or to protect the safety of people on a detail.',
                     'We do not sell personal information.'
                 ]

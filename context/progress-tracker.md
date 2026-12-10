@@ -54,6 +54,63 @@ RUNBOOK §6a.
 
 **Portal communications fixes (2026-12-08).** Acceptance is recorded independently of notification delivery, and the client sees separate outcomes for their copy and the dispatch alert. The daily job reminder query now shares the 11-to-under-37-hour window with the scheduler and reports an unavailable query as a failed rule. Rehearsed locally using disposable Supabase, a browser, and a mail capture that rejected both acceptance messages; the job still persisted and the warning matched the message log. A job 30 hours out produced exactly one reminder across repeat ticks. No production changes or mailbox delivery tests. Reconcile the live portal and marketing deployment baselines before any merge or promotion.
 
+Updated: 2026-11-27. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
+
+## Current Phase
+
+**Current local release slice: emergency inquiry → operator rehearsal.** Use
+[`specs/NEXT-LEG.md`](../specs/NEXT-LEG.md) for assignments, evidence requirements,
+and the boundary between local verification and hosted acceptance. On
+`local/emergency-to-invoice`, the SPEC-018 claims and SPEC-013 push changes
+are combined in the working tree (not published). A mobile Chromium rehearsal
+reproduced lost 911 guidance on an offline emergency submission and now passes
+the retry through the real intake handler with mocked storage. The separate
+56-check keyboard/conversion smoke passed locally. Node 22 drift, release, and
+all 194 root tests passed (zero skipped), including loopback preview parity,
+duplicate acknowledgement after storage verification and minimal lock-screen
+content. The browser regression is wired into the existing Chromium CI job;
+that remote job has not been run for this local change. Handset receipt, payment
+provider acceptance and Cameron's independent walkthrough remain unverified.
+
+**Guided quote form (local, unpublished).** The 11-field quote form, which
+opened on contact fields and silently defaulted to Executive Close Protection
+(Level IV PPO, triaged as an emergency) and armed officers, is now three
+steps: service cards with no default → where & when → contact details beside
+a summary. Armed preference defaults to Command Recommendation. Division,
+assessment and estimator hand-offs skip the answered step; Enter on an
+incomplete step never submits; success offers "Start another request"; a
+double-submit guard was added. Home-page dispatch bar gains "Get a quote".
+The unsupported "attorney-client" assurance line was replaced with the two
+facts the Privacy Policy states. Payload keys are unchanged. No-JS shows all
+steps as a plain form. Evidence: 194 root tests, release gate, emergency
+journey, 368 design-system checks (74 flow, incl. AA scan of the contact
+step), 83 aerial-funnel checks, all local. An independent review found two
+should-fix defects (focus dropped to <body> after submit; a Deploy click after
+a sent request did nothing visible) plus nits; all fixed with regressions.
+It also found the no-JS form sent name/phone/email as a GET query string; the
+form is now method=post with a "call dispatch" note when script is off.
+Decided 2026-11-29 (Sean delegated all three to the lead):
+1. Close protection (Level IV PPO) triages as `priority`, not `emergency`
+   (migration `20261129120000_close_protection_priority.sql`, shared rule in
+   `src/data/intake.mjs`, mirrored in serve.py). Emergency Tactical Dispatch
+   and threat notes are unchanged. Hosted DB keeps the old rule until the
+   migration is applied; until then the DB answer (emergency) wins.
+2. Privacy Policy names Telegram as a processor (reference + callback number
+   only); effective date 2026-11-29; still `reviewed: false` for counsel.
+3. Ship as a PR under STANDING_AUTH `pr-only`; do not merge. Merging deploys
+   production, and production first needs migrations `20261007000000` (push
+   channel) and `20261129120000` applied to hosted Supabase, which is SQL
+   against production and stays with Sean.
+   Committed locally as `bcaf1c5` on `feat/emergency-alerts-guided-quote`.
+   Push refused (HTTP 403, "You must verify your email address") — Sean must
+   verify the GitHub account email at github.com/settings/emails; then
+   `git push -u origin feat/emergency-alerts-guided-quote` and open the PR.
+   Local gates on that commit: 195 root tests, release gate, emergency
+   journey, 368 design-system + 83 aerial checks, portal typecheck, 277 Vitest
+   (152 browser-only skips) on a disposable Postgres 17 with all 17
+   migrations, restore verifier. `app/tests/local-f1.test.ts` (partial, from a
+   rate-limited worker) is deliberately uncommitted and unverified.
+
 **2026-11-26: spec-driven pass started.** The ordered steps are in
 [`specs/WORKSHEET.md`](../specs/WORKSHEET.md), run one per loop with
 [`specs/PASS-PROMPT.md`](../specs/PASS-PROMPT.md) under `STANDING_AUTH: pr-only`.
@@ -72,6 +129,13 @@ RUNBOOK §6a.
   desktop Margin column. Billed is per shift: the issued invoice line where one exists, otherwise
   `linesFromShifts`. A missing pay rate shows "Pay rate not set", never $0. Open: no portal form
   writes `pay_rate_cents` yet (SPEC-020 open decision 3).
+
+- W4 (claims guardrail) waits on Sean's call: confirm the claims or remove the copy.
+- 2026-11-27: `feat/hero-quick-request` (hero starts the request; 170/170 site tests) and
+  W5 `feat/spec-013-telegram` (owner pages over Telegram) are both committed locally.
+  **Neither is pushed:** GitHub refuses push and PR creation until the account has a
+  verified email address. W5 still needs the migration applied before the portal deploy,
+  then the bot and two variables (RUNBOOK §3t).
 
 **2026-10-20 — Public design and aerial protection release handoff.**
 Sean authorized committing and pushing the reviewed changes to GitHub `main` on 2026-10-20.

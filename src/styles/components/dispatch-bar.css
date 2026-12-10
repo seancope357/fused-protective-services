@@ -45,6 +45,24 @@
     .floating-dispatch-bar span { display: none; }
 }
 
+.btn-quick-quote {
+    background: var(--text-gold-core);
+    color: var(--color-void);
+    font-weight: 700;
+    font-size: clamp(12px, 1.1vw, 13px);
+    border: 1px solid var(--text-gold-core);
+    padding: 6px 16px;
+    min-height: 44px;
+    border-radius: var(--radius-full);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+.btn-quick-quote:focus-visible { outline: 2px solid var(--text-gold-light); outline-offset: 3px; }
+/* Redundant while the form itself is on screen (set by js/modules/quote-form.mjs). */
+.btn-quick-quote[data-form-visible] { display: none; }
+
 .dispatch-label {
     font-size: 12px;
     font-weight: 800;

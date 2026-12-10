@@ -1,12 +1,13 @@
 import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { SendResult } from '@/lib/transports';
+import type { Channel } from './templates';
 
 export type LogResult = SendResult | { configured: boolean; ok: boolean; error?: string; id?: string; sid?: string; skipped?: string };
 
 export type LogInput = {
     trigger: string;
-    channel: 'email' | 'sms';
+    channel: Channel;
     recipient: string;
     recipientRole: 'owner' | 'client' | 'officer' | 'visitor';
     entityType?: string;
@@ -38,6 +39,8 @@ export function failureReason(r: LogResult): string | null {
     return r.configured ? 'send_failed' : 'not_configured';
 }
 
+const PROVIDER: Record<Channel, string> = { email: 'resend', sms: 'twilio', push: 'telegram' };
+
 /** Every send, attempted or skipped, becomes one append-only row. */
 export async function logNotification(input: LogInput): Promise<void> {
     const r = input.result;
@@ -51,7 +54,7 @@ export async function logNotification(input: LogInput): Promise<void> {
         dedupe_key: input.dedupeKey ?? null,
         subject: input.subject ?? null,
         body_preview: input.bodyPreview?.slice(0, 280) ?? null,
-        provider: input.channel === 'email' ? 'resend' : 'twilio',
+        provider: PROVIDER[input.channel],
         provider_id: ('id' in r && r.id) || ('sid' in r && r.sid) || null,
         status: statusOf(r),
         error: failureReason(r)

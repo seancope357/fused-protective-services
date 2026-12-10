@@ -6,11 +6,15 @@ import { html } from '../lib/html.mjs';
 import { site, navItems, legalLinks, portalUrl } from '../data/site.mjs';
 import { callLink, placeholderFlag } from './partials.mjs';
 
-export const dispatchBar = ({ compact = false } = {}) => html`
+/* `compact` drops the label (home page). `quote` adds a second, primary
+   action that opens the guided request form; only the home page passes it:
+   a careers visitor is not a buyer. */
+export const dispatchBar = ({ compact = false, quote } = {}) => html`
     <div class="floating-dispatch-bar">${compact ? '' : html`
         <div class="pulse-dot" aria-hidden="true"></div>
         <span class="dispatch-label">CONTACT FUSED</span>`}
-        ${callLink({ className: 'btn-quick-call', label: `Call ${site.phone.display}` })}
+        ${callLink({ className: 'btn-quick-call', label: `Call ${site.phone.display}` })}${quote ? html`
+        <a href="${quote}" class="btn-quick-quote">Get a quote</a>` : ''}
     </div>`;
 
 export const footer = (isCareers = false) => html`

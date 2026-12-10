@@ -25,9 +25,9 @@ const [environments, threats] = assessment.steps.map((step) => step.options);
 const threat = (id) => threats.find((option) => option.id === id);
 const quoteValues = new Set(divisions.map((division) => division.quoteValue));
 
-/* Mirrors the emergency rule in api/intake.mjs and the
-   triage_client_quote_priority() trigger in the core schema. */
-const EMERGENCY = /emergency|tactical dispatch|level iv ppo/i;
+/* Mirrors the emergency rule in src/data/intake.mjs and the
+   triage_client_quote_priority() trigger (migration 20261129120000). */
+const EMERGENCY = /emergency|tactical dispatch/i;
 
 test('every recommendation and division an answer names exists', () => {
     for (const option of [...environments, ...threats]) {

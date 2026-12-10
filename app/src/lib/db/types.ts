@@ -272,7 +272,7 @@ export type Review = {
 export type NotificationRow = {
     id: string;
     trigger: string;
-    channel: 'email' | 'sms';
+    channel: 'email' | 'sms' | 'push';
     recipient: string;
     recipient_role: 'owner' | 'client' | 'officer' | 'visitor';
     entity_type: string | null;

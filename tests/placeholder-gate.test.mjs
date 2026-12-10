@@ -15,48 +15,12 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { checkout, run } from './helpers/checkout.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-/** A minimal checkout: the generator and its inputs.
- *
- *  assets/ is here because build.mjs asserts that every icon and card src/
- *  points at is really on disk (SPEC-007) and refuses to build when one is
- *  not. That assertion is the point, so the fixture supplies the files rather
- *  than the build being taught to tolerate their absence. Empty stand-ins: the
- *  build only asks whether they exist, and copying the real ones would put
- *  ~3 MB through the filesystem on every one of these checkouts. */
-function checkout() {
-    const dir = mkdtempSync(join(tmpdir(), 'fps-placeholder-'));
-    mkdirSync(join(dir, 'src'), { recursive: true });
-    cpSync(join(ROOT, 'src'), join(dir, 'src'), { recursive: true });
-    cpSync(join(ROOT, 'build.mjs'), join(dir, 'build.mjs'));
-
-    /* Recursive since SPEC-006 added assets/fonts/: a flat loop would create a
-       FILE named `fonts` and every woff2 the build asserts would be missing. */
-    const stub = (from, to) => {
-        mkdirSync(to, { recursive: true });
-        for (const entry of readdirSync(from, { withFileTypes: true })) {
-            if (entry.isDirectory()) stub(join(from, entry.name), join(to, entry.name));
-            else writeFileSync(join(to, entry.name), '');
-        }
-    };
-    stub(join(ROOT, 'assets'), join(dir, 'assets'));
-    return dir;
-}
-
-const run = (dir, ...args) => {
-    const r = spawnSync(process.execPath, ['build.mjs', ...args], {
-        cwd: dir,
-        encoding: 'utf8'
-    });
-    return { code: r.status, out: `${r.stdout}${r.stderr}` };
-};
 
 /* The real licence number is supplied, so the checkout has no placeholder by
    default. This puts one back — it flips ONLY the licenceNumber block — so the
