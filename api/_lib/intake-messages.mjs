@@ -5,14 +5,18 @@
 // ==============================================================================
 
 import { site } from '../../src/data/site.mjs';
-import { responseWindowFor } from '../../src/data/intake.mjs';
+import { emergencyGuidance, isEmergencyInquiry } from '../../src/data/intake.mjs';
 import { escapeHtml } from './http.mjs';
 
 const GOLD = '#c6a25c';
 const CARBON = '#090a09';
 
-/* Response promises, read from src/data/intake.mjs (the portal measures the same ones). */
-export const responseWindow = (priority) => responseWindowFor(priority).label;
+// The online inquiry is not an emergency response line.
+export const dangerNow = () => emergencyGuidance;
+const dispatchContact = () => site.phone.placeholder ? site.email : `${site.phone.display} · ${site.email}`;
+const dispatchLink = () => site.phone.placeholder
+    ? `<a href="mailto:${escapeHtml(site.email)}" style="color:${GOLD}">Email Fused</a>`
+    : `<a href="tel:${escapeHtml(site.phone.e164)}" style="color:${GOLD}">Call ${escapeHtml(site.phone.display)}</a>`;
 
 /**
  * The one branded email layout. Also used by the portal's notification
@@ -81,7 +85,7 @@ export function ownerAlert({ isCandidate, record, priority, persisted }) {
     const html = emailShell({
         title: subject,
         intro: persisted
-            ? `Respond within ${escapeHtml(responseWindow(priority))} — that is what the site promised this contact.`
+            ? (priority === 'emergency' ? 'Urgent inquiry: review and respond promptly.' : 'Review the inquiry and follow up with the contact.')
             : '<strong style="color:#ef4444">Database write failed. This email is the only record of this submission.</strong>',
         rows,
         outro: r.phone
@@ -99,7 +103,7 @@ export function ownerSms({ record, priority }) {
     return (
         `FUSED ${priority.toUpperCase()} ${r.ref_code}: ${r.service_division} — ${r.full_name}` +
         `${r.company ? ` (${r.company})` : ''} ${r.phone}. ${r.deployment_location}. ${r.schedule}.` +
-        ` Site promised contact within ${responseWindow(priority)}.`
+        ' Review and follow up promptly.'
     );
 }
 
@@ -116,20 +120,20 @@ export function clientConfirmation({ isCandidate, record, priority }) {
             ['Position', r.position_id],
             ['License level', r.license_level]
         ];
-        const next = `Command review contacts every candidate within 48 business hours at ${r.phone || r.email}. Keep your reference code handy; it identifies your file.`;
+        const next = 'Keep your reference code handy. Fused will review your application.';
         return {
             subject,
-            text: `${firstName},\n\nYour application to ${site.name} was received.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${next}\n\nQuestions: ${site.phone.display} · ${site.email}`,
+            text: `${firstName},\n\nYour application to ${site.name} was received.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${next}\n\nQuestions: ${dispatchContact()}`,
             html: emailShell({
                 title: 'Your application was received',
                 intro: `${escapeHtml(firstName)}, your officer application is on file with ${escapeHtml(site.name)}.`,
                 rows,
-                outro: `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#a8a29e">${escapeHtml(next)}</p><p style="margin:0;font-size:14px;color:#a8a29e">Questions: <a href="tel:${site.phone.e164}" style="color:${GOLD}">${escapeHtml(site.phone.display)}</a> · <a href="mailto:${site.email}" style="color:${GOLD}">${escapeHtml(site.email)}</a></p>`
+                outro: `<p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#a8a29e">${escapeHtml(next)}</p><p style="margin:0;font-size:14px;color:#a8a29e">Questions: ${dispatchLink()}</p>`
             })
         };
     }
 
-    const eta = responseWindow(priority);
+    const safety = priority === 'emergency' && isEmergencyInquiry(r.service_division) ? dangerNow() : '';
     const subject = `Request received — dispatch reference ${r.ref_code}`;
     const rows = [
         ['Reference', r.ref_code],
@@ -137,22 +141,15 @@ export function clientConfirmation({ isCandidate, record, priority }) {
         ['Location', r.deployment_location],
         ['Schedule', r.schedule]
     ];
-    const steps = [
-        `A commanding officer reviews your request and contacts you within ${eta} at ${r.phone || r.email}.`,
-        'We confirm scope, officer count, armed level, and timing, then send a formal proposal for your approval.',
-        `If this is urgent, do not wait for the callback — dial dispatch at ${site.phone.display}.`
-    ];
+    const next = 'Fused will review your inquiry. Keep the reference for follow-up.';
     return {
         subject,
-        text: `${firstName},\n\nYour security detail request was received by ${site.name}.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nWhat happens next:\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\n24/7 dispatch: ${site.phone.display}\n${site.email}`,
+        text: `${safety ? `${safety}\n\n` : ''}${firstName},\n\nYour security inquiry was received by ${site.name}.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${next}\n\n${dispatchContact()}`,
         html: emailShell({
-            title: 'Your request is with dispatch',
-            intro: `${escapeHtml(firstName)}, your security detail request was received. Your dispatch reference is <strong style="color:${GOLD};font-family:'JetBrains Mono',monospace">${escapeHtml(r.ref_code)}</strong>.`,
+            title: safety || 'Your request was received',
+            intro: `${escapeHtml(firstName)}, your security inquiry was received. ${escapeHtml(next)}`,
             rows,
-            outro:
-                `<p style="margin:0 0 8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${GOLD};font-weight:800">What happens next</p>` +
-                `<ol style="margin:0 0 20px;padding-left:20px;font-size:14px;line-height:1.7;color:#a8a29e">${steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>` +
-                `<p style="margin:0"><a href="tel:${site.phone.e164}" style="display:inline-block;background:${GOLD};color:#050504;font-weight:800;padding:12px 20px;border-radius:8px;text-decoration:none">24/7 Dispatch ${escapeHtml(site.phone.display)}</a></p>`
+            outro: `<p style="margin:0">${dispatchLink()}</p>`
         })
     };
 }

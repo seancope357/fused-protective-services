@@ -31,6 +31,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const PAGES = [
     'index.html',
+    'assembly.html',
     'careers.html',
     'privacy.html',
     'terms.html',

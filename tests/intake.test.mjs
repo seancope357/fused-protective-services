@@ -5,6 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/intake.mjs';
+import { site } from '../src/data/site.mjs';
 import { deployEnv, isProduction } from '../api/_lib/env.mjs';
 import { makeReq, makeRes, stubFetch, withEnv } from './helpers/http.mjs';
 
@@ -222,7 +223,8 @@ test('full chain: persist, owner email, emergency SMS, client confirmation', asy
     const clientMail = emails.find((m) => !m.to.includes('owner@example.com'));
     assert.match(ownerMail.subject, /EMERGENCY/);
     assert.match(clientMail.subject, new RegExp(res.body.refCode));
-    assert.match(clientMail.text, /\(512\) 555-0199/, 'client confirmation carries the dispatch line from site.mjs');
+    assert.ok(clientMail.text.includes(site.email), 'client confirmation carries the dispatch contact');
+    assert.match(clientMail.text, /^If anyone is in danger right now, call 911\./);
 
     const sms = f.calls.find((c) => c.url.includes('api.twilio.com'));
     const params = new URLSearchParams(sms.init.body);
@@ -242,20 +244,38 @@ test('client confirmation is skipped, and reported, when no verified sender exis
     assert.equal(f.calls.length, 1, 'only the owner alert went out');
 });
 
-test('duplicate within the window answers with the original reference and sends nothing', async () => {
-    const e = withEnv({ RESEND_API_KEY: 'k', DISPATCH_ALERT_TO: 'owner@example.com' });
-    const f = stubFetch((url) => (url === 'https://api.resend.com/emails' ? { json: { id: 'x' } } : null));
+test('duplicate within the window acknowledges a saved request without another alert', async () => {
+    const e = withEnv({ SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'fixture',
+        RESEND_API_KEY: 'k', DISPATCH_ALERT_TO: 'owner@example.com' });
+    let ref, saved;
+    const f = stubFetch((url, init) => {
+        if (url.endsWith('/rpc/intake_gate')) {
+            const duplicate_of = ref ?? null;
+            ref ??= JSON.parse(init.body).p_ref_code;
+            return { json: { allowed: true, duplicate_of } };
+        }
+        if (url.endsWith('/client_quotes')) {
+            saved = JSON.parse(init.body);
+            return { status: 201, json: [saved] };
+        }
+        if (url.includes('/client_quotes?')) return { json: [{ ref_code: saved.ref_code }] };
+        if (url.endsWith('/notifications')) return { status: 201 };
+        if (url === 'https://api.resend.com/emails') return { json: { id: 'x' } };
+        return null;
+    });
     const body = quote();
     const first = makeRes();
-    await handler(makeReq({ body }), first);
     const second = makeRes();
-    await handler(makeReq({ body }), second);
-    f.restore(); e.restore();
+    try {
+        await handler(makeReq({ body }), first);
+        await handler(makeReq({ body }), second);
+    } finally { f.restore(); e.restore(); }
     assert.equal(first.statusCode, 200);
     assert.equal(second.statusCode, 200);
     assert.equal(second.body.duplicate, true);
     assert.equal(second.body.refCode, first.body.refCode);
-    assert.equal(f.calls.length, 1);
+    assert.equal(f.calls.filter(c => c.url.endsWith('/client_quotes')).length, 1);
+    assert.equal(f.calls.filter(c => c.url === 'https://api.resend.com/emails').length, 1);
 });
 
 test('per-IP rate limit → 429 with Retry-After', async () => {

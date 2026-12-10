@@ -15,7 +15,7 @@ const structuredData = () => ({
             name: site.name,
             url: site.url,
             logo: `${site.url}/${site.icons.large}`,
-            telephone: site.phone.e164,
+            ...(site.phone.placeholder ? {} : { telephone: site.phone.e164 }),
             email: site.email,
             identifier: {
                 '@type': 'PropertyValue',

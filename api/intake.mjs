@@ -23,15 +23,16 @@
 // ==============================================================================
 
 import { randomBytes } from 'node:crypto';
+import { isEmergencyInquiry } from '../src/data/intake.mjs';
 import { cors, parseBody, clientIp, text } from './_lib/http.mjs';
 import { deployEnv, isProduction, suppressedOutsideProduction } from './_lib/env.mjs';
-import { insertRow, supabaseConfigured } from './_lib/supabase.mjs';
+import { insertRow, selectRows, supabaseConfigured } from './_lib/supabase.mjs';
 import { logSends } from './_lib/notify-log.mjs';
 import { sendEmail, internalSender, publicSender } from './_lib/email.mjs';
 import { sendSms, ownerSmsRecipients } from './_lib/sms.mjs';
-import { gate, isHoneypotTripped } from './_lib/gate.mjs';
+import { gate, isHoneypotTripped, LIMITS } from './_lib/gate.mjs';
 import { report } from './_lib/report.mjs';
-import { ownerAlert, ownerSms, clientConfirmation, responseWindow } from './_lib/intake-messages.mjs';
+import { ownerAlert, ownerSms, clientConfirmation, dangerNow } from './_lib/intake-messages.mjs';
 
 /* Reference codes: 6 chars from an alphabet without 0/O/1/I. The DB enforces
    UNIQUE(ref_code); 32^6 ≈ 1e9 codes makes a collision a non-event. */
@@ -191,10 +192,9 @@ async function forward(event) {
 }
 
 const receivedMessage = ({ isCandidate, record, priority, confirmed }) => {
-    const contact = record.phone || record.email;
     const base = isCandidate
-        ? `Application received — candidate reference ${record.ref_code}. Command review will contact ${contact} within 48 business hours.`
-        : `Request received — dispatch reference ${record.ref_code}. A commanding officer will contact ${contact} within ${responseWindow(priority)}.`;
+        ? `Application received — candidate reference ${record.ref_code}. Keep this reference for your records.`
+        : `${priority === 'emergency' && isEmergencyInquiry(record.service_division) ? `${dangerNow()} ` : ''}Request received — reference ${record.ref_code}. Fused will review your inquiry.`;
     return confirmed ? `${base} A confirmation email is on its way to ${record.email}.` : base;
 };
 
@@ -225,24 +225,39 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, refCode: record.ref_code, message: 'Request received.' });
     }
 
+    const safety = !isCandidate && isEmergencyInquiry(record.service_division) ? `${dangerNow()} ` : '';
+    const retryMinutes = Math.ceil(LIMITS.dedupeSeconds / 60);
     const verdict = await gate({ ip: clientIp(req), record });
     if (!verdict.allowed) {
-        res.setHeader('Retry-After', String(verdict.retryAfter || 60));
+        const seconds = verdict.retryAfter || LIMITS.windowSeconds;
+        res.setHeader('Retry-After', String(seconds));
         return res.status(429).json({
             ok: false,
             error: 'rate_limited',
-            message: 'Too many submissions from this connection. Please wait a few minutes, or call dispatch directly.'
+            message: `${safety}Too many submissions from this connection. Please try again in ${seconds} seconds.`
         });
     }
     if (verdict.duplicateOf) {
-        /* Already received and already alerted: repeat the original reference
-           rather than minting a second lead for the same request. */
+        // The gate reserves before persistence. A reservation cannot prove receipt.
+        let storedRef;
+        if (supabaseConfigured()) {
+            const query = new URLSearchParams({ select: 'ref_code', ref_code: `eq.${verdict.duplicateOf}`,
+                source_env: `eq.${record.source_env}`, limit: '1' });
+            try {
+                const lookup = await selectRows(table, query);
+                if (lookup.ok) storedRef = lookup.rows[0]?.ref_code;
+            } catch { /* Unknown delivery is never a receipt. */ }
+        }
+        if (storedRef !== verdict.duplicateOf) {
+            return res.status(503).json({ ok: false, error: 'delivery_unconfirmed',
+                message: `${safety}We can’t verify your earlier request was saved. If you did not receive a receipt, try again ${retryMinutes} minutes after the first attempt.` });
+        }
         return res.status(200).json({
             ok: true,
             type: isCandidate ? 'candidate' : 'quote',
-            refCode: verdict.duplicateOf,
+            refCode: storedRef,
             duplicate: true,
-            message: `We already have this request on file — your reference is ${verdict.duplicateOf}. No need to resubmit.`
+            message: `${safety}We already have this request on file — your reference is ${storedRef}. No need to resubmit.`
         });
     }
 
@@ -250,9 +265,8 @@ export default async function handler(req, res) {
     const priority = isCandidate ? 'standard' : (stored.row?.priority || triagePriority(record));
     const ctx = { isCandidate, record, priority, persisted: stored.ok };
 
-    const [owner, confirmed, forwarded] = await Promise.all([
+    const [owner, forwarded] = await Promise.all([
         alertOwner(ctx),
-        confirmVisitor(ctx),
         forward({
             event: isCandidate ? 'candidate_application' : 'client_quote_request',
             refCode: record.ref_code,
@@ -262,15 +276,13 @@ export default async function handler(req, res) {
         })
     ]);
 
-    /* Every send becomes a row in the notification log (best effort; the
-       lead's fate does not depend on the log). */
-    await logSends({ isCandidate, record, priority, storedRow: stored.row, owner, confirmed });
-
-    /* A lead counts as delivered when it reached storage or the owner. The
-       visitor's own confirmation is reported but is not a delivery path. */
+    // The guest’s own email is not evidence that the business received a lead.
+    // Prove delivery first, or even an undelivered lead can get a receipt.
     const deliveryStages = [stored, owner.email, owner.sms, forwarded];
     const anyConfigured = deliveryStages.some((s) => s.configured);
     const anyDelivered = deliveryStages.some((s) => s.ok);
+    const confirmed = anyDelivered ? await confirmVisitor(ctx) : { configured: false, ok: false, skipped: 'no_delivery' };
+    await logSends({ isCandidate, record, priority, storedRow: stored.row, owner, confirmed });
 
     if (!anyConfigured) {
         console.error('[API Intake] No delivery stage is configured. Submission dropped:', record.ref_code);
@@ -290,9 +302,8 @@ export default async function handler(req, res) {
         });
         return res.status(503).json({
             ok: false,
-            refCode: record.ref_code,
             error: 'not_delivered',
-            message: 'We could not transmit your request. Please call our dispatch line directly.'
+            message: `${safety}We could not confirm delivery. Please try again in ${retryMinutes} minutes.`
         });
     }
 

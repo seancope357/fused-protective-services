@@ -6,6 +6,10 @@
    silently failed to select an option and left the form on its default.
    ========================================================================== */
 
+export const emergencyGuidance = 'If anyone is in danger right now, call 911. Do not wait for a website reply.';
+
+export const isEmergencyInquiry = (division) => /emergency|tactical dispatch/i.test(division ?? '');
+
 export const armedPreferences = {
     armed: 'Armed Commissioned Officers (Level III / IV)',
     unarmed: 'Unarmed Uniformed Security (Level II)',

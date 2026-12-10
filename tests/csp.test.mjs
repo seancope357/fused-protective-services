@@ -29,7 +29,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
-const GENERATED_PAGES = ['index.html', 'careers.html', 'invoice.html', 'privacy.html', 'terms.html', 'sms-consent.html'];
+const GENERATED_PAGES = ['index.html', 'assembly.html', 'careers.html', 'invoice.html', 'privacy.html', 'terms.html', 'sms-consent.html'];
 
 /** The header set vercel.json applies to every path, as a plain object. */
 function productionHeaders() {

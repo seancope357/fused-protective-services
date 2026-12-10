@@ -7,7 +7,8 @@
 import { html } from '../lib/html.mjs';
 import { assessment } from '../data/assessment.mjs';
 import { quizIcons, spineIcons } from '../data/icons.mjs';
-import { sectionHead } from './partials.mjs';
+import { sectionHead, callLink } from './partials.mjs';
+import { site } from '../data/site.mjs';
 
 const step = (stepData, index) => html`
                 <div class="threat-quiz-step${index === 0 ? ' active' : ''}" id="quizStep${index + 1}"${index === 0 ? '' : ' hidden'}>
@@ -37,6 +38,10 @@ ${assessment.steps.map(step)}
                 <div class="threat-quiz-step quiz-result" id="quizResult" hidden>
                     ${spineIcons.shieldCheck('class="tactical-svg tactical-svg--result"')}
                     <h3 class="quiz-result-heading">${assessment.result.heading}</h3>
+                    <div id="quizDanger" class="quiz-result-danger" role="alert" hidden>
+                        <p class="quiz-result-danger-lead"><strong>${assessment.result.danger.heading}</strong> ${assessment.result.danger.body}</p>
+${site.phone.placeholder ? '' : callLink({ className: 'btn-gold quiz-result-danger-call', label: `Call dispatch ${site.phone.display}` })}
+                    </div>
                     <div id="quizRecommendationText" class="quiz-result-rec" role="status">
                         Recommended: ${assessment.result.placeholder}
                     </div>

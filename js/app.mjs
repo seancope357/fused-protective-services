@@ -17,6 +17,7 @@ import { initProtocol } from './modules/protocol.mjs';
 import { initAssessment } from './modules/assessment.mjs';
 import { initEstimator } from './modules/estimator.mjs';
 import { initQuoteForm } from './modules/quote-form.mjs';
+import { initQuickRequest } from './modules/quick-request.mjs';
 import { initCareers } from './modules/careers.mjs';
 import { initParticles, initTilt, initSpotlight } from './modules/ambient.mjs';
 import { initReveal } from './modules/reveal.mjs';
@@ -34,6 +35,7 @@ for (const init of [
     initAssessment,
     initEstimator,
     initQuoteForm,
+    initQuickRequest,
     initCareers,
     initParticles,
     initTilt,

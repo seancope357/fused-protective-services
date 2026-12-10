@@ -101,7 +101,11 @@ export const card = (division) => html`
 
 ## 🧊 The WebGL Voxel Assembly Engine (`js/logo-forge.js`)
 
-The page opens on a scroll-driven WebGL experience adapted from the *Pixel Scroll Forge* engine. The gold shield emblem is shattered into ~65,000 3D voxel cubes scattered across 3D space. As the user scrolls through the `#assembly-intro` viewport track, the cubes fuse into the finished brand plate.
+The homepage opens on the service chooser, without downloading the forge or Three.js.
+The dedicated `/assembly` page loads the scroll-driven experience adapted from
+*Pixel Scroll Forge*: its gold shield is scattered into ~65,000 voxels, which
+converge while the visitor scrolls. The page links back to `/#quickRequest` and
+a static shield is shown when JavaScript is off.
 
 ```mermaid
 sequenceDiagram

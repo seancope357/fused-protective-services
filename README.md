@@ -64,7 +64,8 @@ root with no build step.
 
 ### 🧊 "The Assembly" intro
 
-The page opens on a scroll-driven WebGL sequence (`js/logo-forge.js`, adapted from
+The homepage starts with the service chooser. The optional [shield assembly](/assembly)
+opens on a scroll-driven WebGL sequence (`js/logo-forge.js`, adapted from
 `assets/o-scroll.html`): the shield emblem shattered into ~65,000 depth-scattered
 voxel cubes that the visitor's scroll fuses back into the logo.
 

@@ -2,6 +2,29 @@
 
 Updated: 2026-12-10. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
 
+## Guest intake launch release candidate
+
+Built on the verified service-first marketing site. A repeat is acknowledged only after the original reference is found in storage for the same environment. A reservation by itself returns a clear unconfirmed state and sends no duplicate alert. Visitor email is sent only after delivery to the business succeeds. The existing retry window, rate limit, owner transports, portal, and hosted database schema are unchanged. An unconfirmed request can be retried once the existing window has passed.
+
+Removed fixed callback and dispatch promises, unsupported insurance/tracking claims, and the quote-form privilege claim from the marketing surface. Immediate-danger guidance leads with 911. The reserved phone is not published by this candidate; general contact falls back to email and the release gate blocks until a real number is supplied. Planned close protection’s database priority is still the old rule; changing it is a separate migration, not included here.
+
+Before production: Cameron supplies the published number, hours and backup recipient; verify the number from an outside phone; clear draft terms/privacy with counsel; run the explicitly authorized labeled phone-to-portal rehearsal. Do not merge through `main` as a substitute for a site-only promotion until the ahead-of-main portal deployment is reconciled. A protected Preview may share the hosted database, so do not submit test leads there.
+
+## Marketing homepage — service-first entry (2026-12-07)
+
+The public homepage leads with the existing quick-request flow rather than the
+scroll-driven shield. At a 390×844 viewport the first service option moved from
+2,957px to 359px, and all seven options are above the fold across six tested
+widths (320–1440px). The animation remains available at `/assembly`, with a
+return link and a static no-script fallback. This slice uses the exact deployed
+quick-request baseline; portal, migrations and the production intake handler
+are out of scope. `scripts/verify-homepage-entry.mjs` records the fold, keyboard
+journey, receipt/error behavior with intercepted requests, and assembly modes.
+Measure completed quick requests per homepage visit (the existing notes marker
+identifies those leads; the visit denominator is not instrumented by this change).
+Revert the service-first commit or roll back the site deployment to restore the
+prior entry. The launch pass below is independent.
+
 ## Current Phase
 
 **2026-12-10: Password-confirmed Staff invitations live on the portal.** The Settings action requires a ready Owner session, checks the owner’s password without replacing the active session, and provisions only Staff. The named exception is configured for both approved owner IDs on `dpl_DMeQHMuQRhT9duDxuEPdxCdDkFcZ`; any verified authenticator still applies. Browser/Auth/Mailpit QA covered both owners, rejected incorrect passwords before mutation, and confirmed Staff account creation and invite mail. The live alias uses hosted Auth and keeps Settings protected; no live test invite was sent. Marketing remained unchanged. Rollback: `dpl_5BwbH2QqLMbVAEwcvSQTDgD7Lktr`. Verified Sean’s Supabase Site URL now matches the portal; the redirect allowlist is empty and custom SMTP is unset, so Forgot Password remains disabled. Sean’s authenticator was not removed.

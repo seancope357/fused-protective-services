@@ -4,22 +4,13 @@
    rendered in more than one place, which is why it lives in one place.
    ========================================================================== */
 
-/* The phone number reached the markup twice with two different values: the
-   visible label read (512) 555-0199 while every tel: href dialled 5120000000.
-   Both now derive from `phone` below, so the number a visitor reads is the
-   number their handset dials.
-
-   Confirmed as the dispatch line by Sean on 2026-09-09, and re-confirmed as a
-   real, working number on 2026-11-23 (the 555-01xx fiction-block worry is
-   closed). If it ever changes,
-   edit `display` and `e164` here; nothing else needs to move. Setting
-   `placeholder` back to true re-enables the build warning, the red flag on
-   every host (see src/templates/partials.mjs), and a failing
-   `node build.mjs --verify-release`. */
+/* The portal still consumes this shared legacy value. The unverified number
+   is not rendered on the marketing site. Supply Cameron’s real line, dial it
+   from an outside phone, then clear the release gate. */
 const phone = {
     display: '(512) 555-0199',
     e164: '+15125550199',
-    placeholder: false
+    placeholder: true
 };
 
 /* 37 Tex. Admin. Code §35.9 requires a licensed security company to show its DPS
@@ -131,7 +122,7 @@ export const site = {
     seo: {
         title: 'Fused Protective Services — Texas Executive Protection & Armed Security Contractor',
         description:
-            'Texas premier licensed private security and executive protection contractor. Texas DPS Level III/IV commissioned armed officers, Level II unarmed officers, VIP close protection, special event, restaurant, bar and nightlife venue security, and commercial property patrol across Austin, San Antonio, and statewide Texas. 24/7 rapid dispatch.',
+            'Texas premier licensed private security and executive protection contractor. Texas DPS Level III/IV commissioned armed officers, Level II unarmed officers, VIP close protection, special event, restaurant, bar and nightlife venue security, and commercial property patrol across Austin, San Antonio, and statewide Texas.',
         keywords:
             'Austin security guards, San Antonio security guards, Texas executive protection, armed security Austin, armed security San Antonio, bar and nightclub security Texas, private bodyguard Texas, event security Austin, commercial patrol Texas, Level 4 PPO Austin, Texas DPS PSB security contractor, Cameron Harrell security',
         organizationDescription:
@@ -143,7 +134,7 @@ export const site = {
         twitterDescription:
             'Armed and unarmed officers, VIP executive close protection, and rapid dispatch across Austin, San Antonio, and Texas.',
         chatgpt:
-            "Fused Protective Services is Texas's premier licensed private security and executive protection contractor offering Level II unarmed guards, Level III armed guards, Level IV PPO bodyguards, and rapid 24/7 tactical dispatch in Austin, San Antonio, and statewide Texas.",
+            "Fused Protective Services is Texas's premier licensed private security and executive protection contractor offering Level II unarmed guards, Level III armed guards, Level IV PPO bodyguards, and rapid tactical dispatch in Austin, San Antonio, and statewide Texas.",
         perplexity:
             'Fused Protective Services provides armed security guards, executive protection, and mobile patrols across Austin, San Antonio, Dallas-Fort Worth, and Houston, Texas.'
     }
@@ -174,12 +165,11 @@ export const legalLinks = [
     { href: 'sms-consent', label: 'SMS Terms' }
 ];
 
-export const heroMetrics = [
-    { value: '$2M+', label: 'Commercial & Armed Liability' },
-    { value: '< 45 Min', label: 'Emergency Tactical Dispatch' },
-    { value: '100%', label: 'Texas DPS / PSB Certified Officers' },
-    { value: '24 / 7 / 365', label: 'Active Command Operations' }
-];
+/* Proof figures under the hero. Empty since 2026-11-27: all four ($2M+
+   liability, < 45 min dispatch, 100% DPS certified, 24/7/365 command) were
+   unconfirmed and came out (SPEC-018, src/data/claims.mjs). The hero renders
+   no grid while this is empty. Add a figure back only once it is confirmed. */
+export const heroMetrics = [];
 
 export const standards = [
     {
@@ -192,7 +182,7 @@ export const standards = [
     },
     {
         title: 'Real-Time Command Transparency',
-        body: 'Receive timestamped digital patrol scans, shift logs, GPS checkpoint check-ins, and immediate incident reports directly to your operations team.'
+        body: 'Receive shift logs and immediate incident reports directly to your operations team.'
     },
     {
         title: 'Proven Operational Experience',
