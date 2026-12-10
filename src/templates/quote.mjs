@@ -72,6 +72,9 @@ export const quote = () => html`
 })}</div>
 
             <div class="form-shell" data-reveal>
+                <!-- Without script the form cannot send: quick-request.css hides it and
+                     this note offers a call or email instead. -->
+                <noscript><p class="quote-no-script">Online requests need JavaScript. ${callLink({ label: 'Call Fused for a quote', emailLabel: 'Email Fused for a quote' })}.</p></noscript>
                 <ol class="form-progress" data-step-progress hidden>
                     ${quoteSteps.map((s, i) => html`<li data-progress-step="${s.id}"><span class="form-progress-dot" aria-hidden="true">${i + 1}</span><span class="form-progress-label">${s.label}</span></li>`)}
                 </ol>
@@ -79,7 +82,6 @@ export const quote = () => html`
                 <!-- method=post: without script a native submit must never put
                      contact details in the URL (and so in logs and history). -->
                 <form id="securityQuoteForm" method="post" novalidate>
-                    <noscript><p class="quote-no-script">Online requests need JavaScript. ${callLink({ label: 'Call Fused for a quote', emailLabel: 'Email Fused for a quote' })}.</p></noscript>
                     <fieldset class="form-step" data-step="service" id="formDivision">
 ${stepTitle(0, 'What do you need protected?')}
                         <p class="form-step-lead">Pick the closest fit. You can add details in the next step.</p>

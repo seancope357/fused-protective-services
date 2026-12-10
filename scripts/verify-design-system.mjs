@@ -113,6 +113,10 @@ try {
     const rails = page.locator('.spine-rail');
     check('All seven service divisions remain', await rails.count() === divisions.length);
     for (let i = 0; i < divisions.length; i++) {
+        // A keyboard user has no pointer resting on the shelf. Park it, or the
+        // previous click's pointer can hover-activate another spine once the
+        // page scrolls under it (the shelf opens on hover by design).
+        await page.mouse.move(0, 0);
         await rails.nth(i).focus(); await page.keyboard.press('Enter');
         const spine = page.locator('.bookshelf-spine').nth(i);
         check(`Division ${i + 1} keyboard expansion`, await rails.nth(i).getAttribute('aria-expanded') === 'true');

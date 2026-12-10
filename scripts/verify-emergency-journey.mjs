@@ -30,7 +30,8 @@ try {
             replies.push(res.body); return route.fulfill({status:res.statusCode,json:res.body});
         }
         const p=u.pathname==='/'?'index.html':u.pathname.slice(1);
-        if (!/^(index\.html$|(assets|js|css)\/)/.test(p)||p.includes('..')) return route.abort();
+        // Mirror .vercelignore: src/data and src/lib are published (the API and browser import them).
+        if (!/^(index\.html$|(assets|js|css|src\/data|src\/lib)\/)/.test(p)||p.includes('..')) return route.abort();
         try {return await route.fulfill({path:p,headers:Object.fromEntries(policy.map(h=>[h.key,h.value])),...(p.endsWith('.mjs')?{contentType:'text/javascript'}:{})});} catch {return route.abort();}
     });
     await page.goto(origin+'/?service='+encodeURIComponent(aerial.inquiry.service));
@@ -45,7 +46,7 @@ try {
     for(const [id,value] of Object.entries({formName:'Local rehearsal',formPhone:'5125550100',formEmail:'local@example.invalid'})) await page.locator('#'+id).fill(value);
     const submit=page.locator('#securityQuoteForm [type=submit]'), status=page.locator('#formStatus');
     await submit.click(); await status.filter({hasText:/could not/i}).waitFor();
-    const fail=await status.innerText(); assert.match(fail,/^[^.]*911/,'offline emergency response leads with 911'); assert.ok(fail.includes(site.phone.display));
+    const fail=await status.innerText(); assert.match(fail,/^[^.]*911/,'offline emergency response leads with 911'); assert.equal(fail.includes(site.phone.display), !site.phone.placeholder, 'names the dispatch line only once it is verified');
     assert.equal(await page.locator('#formName').inputValue(),'Local rehearsal');
     offline=false; await submit.click(); await status.filter({hasText:/TX-FPS-/}).waitFor();
     assert.equal(saved.length,1); assert.equal(replies[0].priority,'emergency'); assert.equal(replies[0].delivery.skipped.pushAlerted,'non_production_env');

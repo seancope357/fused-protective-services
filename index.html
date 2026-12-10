@@ -952,6 +952,9 @@
             </div></div>
 
             <div class="form-shell" data-reveal>
+                <!-- Without script the form cannot send: quick-request.css hides it and
+                     this note offers a call or email instead. -->
+                <noscript><p class="quote-no-script">Online requests need JavaScript. <a href="mailto:dispatch@fusedprotectiveservices.com" class="">Email Fused for a quote</a>.</p></noscript>
                 <ol class="form-progress" data-step-progress hidden>
                     <li data-progress-step="service"><span class="form-progress-dot" aria-hidden="true">1</span><span class="form-progress-label">Service</span></li><li data-progress-step="details"><span class="form-progress-dot" aria-hidden="true">2</span><span class="form-progress-label">Where &amp; when</span></li><li data-progress-step="contact"><span class="form-progress-dot" aria-hidden="true">3</span><span class="form-progress-label">Your details</span></li>
                 </ol>
@@ -959,7 +962,6 @@
                 <!-- method=post: without script a native submit must never put
                      contact details in the URL (and so in logs and history). -->
                 <form id="securityQuoteForm" method="post" novalidate>
-                    <noscript><p class="quote-no-script">Online requests need JavaScript. <a href="mailto:dispatch@fusedprotectiveservices.com" class="">Email Fused for a quote</a>.</p></noscript>
                     <fieldset class="form-step" data-step="service" id="formDivision">
 
                         <legend class="form-step-title">

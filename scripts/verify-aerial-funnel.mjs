@@ -109,8 +109,11 @@ try {
     await plain.goto(BASE + '/aerial');
     check('no-JavaScript offer and inquiry remain available', await plain.locator('.aerial-inquiry').count() === 4 && (await plain.locator('h1').textContent()).includes('Drone patrols'));
     await plain.goto(BASE + '/');
-    check('no-JavaScript quote form shows every step and field', await plain.locator('#securityQuoteForm [data-step]:visible').count() === 3
-        && await plain.locator('#formName').isVisible() && await plain.locator('#formDivision input[type=radio]').count() === 7);
+    // Without script the form cannot send (2026-12-07 guest-intake decision): it is
+    // hidden and a call or email link is offered; the seven divisions still ship.
+    check('no-JavaScript quote offers a contact link instead of a dead form', await plain.locator('#securityQuoteForm').isHidden()
+        && /^(?:tel|mailto):\S+$/.test(await plain.locator('.quote-no-script a').getAttribute('href') ?? '')
+        && await plain.locator('#formDivision input[type=radio]').count() === 7);
     await plainContext.close();
     await page.goto(pathToFileURL(process.cwd() + '/docs/fused-aerial-competitive-brief-2026-10-20.html').href);
     check('research brief renders four sections and embedded styling', await page.locator('section').count() === 4 && await page.locator('style').count() === 1);
