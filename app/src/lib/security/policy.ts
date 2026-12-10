@@ -23,21 +23,25 @@ export function evaluateSession(marks: SessionMarks, now: number): SessionVerdic
     return 'ok';
 }
 
-export type MfaState = { role: string | null; hasVerifiedFactor: boolean; currentLevel: string | null; nextLevel: string | null };
+export type MfaState = { role: string | null; userId?: string; hasVerifiedFactor: boolean | null; currentLevel: string | null; nextLevel: string | null };
 
 export type MfaVerdict = 'ok' | 'challenge' | 'enroll';
 
-/**
- * Staff must have a verified factor and a session at aal2. Clients and
- * officers are never asked for one. A staff member with a factor but an
- * aal1 session must complete the challenge; one without a factor must enroll.
- */
-export function evaluateMfa(state: MfaState): MfaVerdict {
+/** Match at most two explicitly configured Auth user IDs, never an email or a role-wide switch. */
+export function matchesPasswordOnlyOwner(role: string | null, userId: string | undefined, configuredIds?: string): boolean {
+    if (role !== 'owner' || !userId || !configuredIds) return false;
+    const ids = configuredIds.split(',').map(id => id.trim());
+    return ids.length <= 2 && ids.includes(userId);
+}
+
+export function evaluateMfa(state: MfaState, passwordOnlyOwnerId?: string): MfaVerdict {
     const staff = state.role === 'owner' || state.role === 'staff';
     if (!staff) return 'ok';
     if (state.hasVerifiedFactor) {
         return state.currentLevel === 'aal2' ? 'ok' : 'challenge';
     }
+    if (state.currentLevel === 'aal1' && state.hasVerifiedFactor === false && state.nextLevel !== 'aal2' &&
+        matchesPasswordOnlyOwner(state.role, state.userId, passwordOnlyOwnerId)) return 'ok';
     return 'enroll';
 }
 

@@ -20,8 +20,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
             <StatusFromSearch params={await searchParams} />
             <form action={setInitialPassword} className="card stack mt-4">
                 <p>
-                    Your account was made with a temporary password that someone else has seen. Choose one only you know
-                    before you continue.
+                    Choose a password only you know. Save it in your device’s password manager for next time.
                 </p>
                 <Field id="welcome_pw" label="New password" hint={`At least ${MIN_PASSWORD_LENGTH} characters. A short sentence is easy to remember.`}>
                     <input id="welcome_pw" name="password" type="password" minLength={MIN_PASSWORD_LENGTH} required autoComplete="new-password" aria-describedby="welcome_pw-hint" enterKeyHint="next" />

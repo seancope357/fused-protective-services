@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { safeNextPath, destinationFor, entryNotice, parseLoginMethod, LOGIN_METHOD_KEY } from '@/lib/security/entry';
+import { safeNextPath, destinationFor, entryNotice, parseLoginMethod } from '@/lib/security/entry';
 import { EMAIL_LINK_LIFETIME_MINUTES, EMAIL_LINK_COOLDOWN_SECONDS, LOGIN_LIMITS, isMfaExempt } from '@/lib/security/policy';
 
 describe('safeNextPath — open-redirect guard (SPEC-022 §7)', () => {
@@ -81,13 +81,12 @@ describe('entryNotice — coded, never free text', () => {
 });
 
 describe('login method', () => {
-    it('parses the deep link and stored values strictly', () => {
+    it('parses only supported sign-in deep links', () => {
         expect(parseLoginMethod('staff')).toBe('staff');
         expect(parseLoginMethod('link')).toBe('link');
         expect(parseLoginMethod('STAFF')).toBeNull();
         expect(parseLoginMethod('owner@example.com')).toBeNull();
         expect(parseLoginMethod(undefined)).toBeNull();
-        expect(LOGIN_METHOD_KEY).toBe('fps-login-method');
     });
 });
 

@@ -12,6 +12,7 @@ import { linkCooldown, loginAllowed } from '@/lib/security/login-gate';
 import { EMAIL_LINK_LIFETIME_MINUTES } from '@/lib/security/policy';
 import { safeNextPath, SESSION_COOKIES } from '@/lib/security/entry';
 import { requestIp } from '@/lib/http';
+import { routineStaffEmailLinkAllowed } from '@/lib/security/recovery-flag';
 
 /** `sentTo` and `retryAfter` drive the "sent to … / Resend in N s" panel
     (SPEC-022). Both are identical whether or not the address has an account. */
@@ -76,10 +77,15 @@ export async function requestMagicLink(_prev: AuthState, formData: FormData): Pr
     const generic: AuthState = { message: `If ${email} has portal access, a sign-in link is on its way. It works once and expires in ${EMAIL_LINK_LIFETIME_MINUTES} minutes.`, sentTo: email, retryAfter: cooldown.retryAfter };
 
     const admin = supabaseAdmin();
-    /* Any profile may sign in by link — staff included, so the owner can get in
-       from a phone without a password. Unknown addresses get the same reply. */
     const { data: profile } = await admin.from('profiles').select('id, role').eq('email', email).maybeSingle();
     if (!profile) return generic;
+    if (profile.role === 'owner' || profile.role === 'staff') {
+        if (!routineStaffEmailLinkAllowed(profile.role, profile.id)) {
+            // Even after cutover, an unfinished account can resume its one-time setup.
+            const { data, error } = await admin.auth.admin.getUserById(profile.id);
+            if (error || data.user?.email !== email || data.user.app_metadata?.must_change_password !== true) return generic;
+        }
+    }
 
     const next = safeNext(formData.get('next'));
     const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email });

@@ -52,13 +52,22 @@ export async function loginAllowed(ip: string, email: string): Promise<boolean> 
     return ipOk.allowed && emailOk.allowed;
 }
 
+/** Separate counters so confirming an invite does not lock the owner out of sign-in. */
+export async function inviteConfirmationAllowed(ip: string, ownerId: string): Promise<boolean> {
+    const [ipOk, ownerOk] = await Promise.all([
+        allow(hash('invite-confirm-ip', ip), LOGIN_LIMITS.perIp),
+        allow(hash('invite-confirm-owner', ownerId), LOGIN_LIMITS.perEmail)
+    ]);
+    return ipOk.allowed && ownerOk.allowed;
+}
+
 /**
  * One emailed link per address per EMAIL_LINK_COOLDOWN_SECONDS (SPEC-022).
  * Callers check it for every well-formed address BEFORE looking the account
  * up, so a refusal says nothing about whether the account exists. Returns the
  * seconds left when refused, which the form shows as its countdown.
  */
-export async function linkCooldown(kind: 'link' | 'reset', email: string): Promise<{ allowed: boolean; retryAfter: number }> {
+export async function linkCooldown(kind: 'link' | 'reset' | 'invite', email: string): Promise<{ allowed: boolean; retryAfter: number }> {
     const v = await allow(hash(`${kind}-cooldown`, email), 1, EMAIL_LINK_COOLDOWN_SECONDS);
     return { allowed: v.allowed, retryAfter: v.allowed ? EMAIL_LINK_COOLDOWN_SECONDS : (v.retryAfter ?? EMAIL_LINK_COOLDOWN_SECONDS) };
 }

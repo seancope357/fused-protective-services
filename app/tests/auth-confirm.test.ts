@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 /* The email-link landing (SPEC-022). The Supabase client is replaced so the
@@ -6,6 +6,9 @@ import { NextRequest } from 'next/server';
    the browser afterwards. */
 const calls: { verifyOtp: unknown[]; exchange: unknown[] } = { verifyOtp: [], exchange: [] };
 let failVerify = false;
+let session: { role: 'owner' | 'staff' | 'client' | 'officer'; mustChangePassword: boolean } | null = null;
+const signsOut = vi.fn();
+vi.mock('@/lib/auth', () => ({ getSession: async () => session }));
 
 vi.mock('@/lib/supabase/server', () => ({
     createSupabaseServerClient: async () => ({
@@ -14,6 +17,7 @@ vi.mock('@/lib/supabase/server', () => ({
                 calls.verifyOtp.push(args);
                 return { error: failVerify ? { message: 'expired' } : null };
             },
+            signOut: signsOut,
             exchangeCodeForSession: async (code: string) => {
                 calls.exchange.push(code);
                 return { error: failVerify ? { message: 'bad code' } : null };
@@ -43,7 +47,10 @@ beforeEach(() => {
     calls.verifyOtp = [];
     calls.exchange = [];
     failVerify = false;
+    session = null;
+    signsOut.mockClear();
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe('/auth/confirm', () => {
     it('magic link: verifies the token hash and goes to a safe next', async () => {
@@ -55,6 +62,18 @@ describe('/auth/confirm', () => {
     it.each(['%2F%2Fevil.example', '%2F%5Cevil.example', 'https%3A%2F%2Fevil.example', '%2F%09%2Fevil.example'])('refuses next=%s and stays on this origin', async (next) => {
         const res = await call(`token_hash=h1&type=magiclink&next=${next}`);
         expect(where(res)).toMatchObject({ origin: ORIGIN, path: '/' });
+    });
+
+    it.each([
+        ['owner', false, true], ['staff', false, true], ['owner', true, false], ['client', false, false], ['officer', false, false]
+    ] as const)('cutover callback: %s, pending=%s, blocks=%s', async (role, mustChangePassword, blocked) => {
+        vi.stubEnv('STAFF_PASSWORD_ONLY', 'true');
+        vi.stubEnv('PASSWORD_RECOVERY_ENABLED', 'true');
+        session = { role, mustChangePassword };
+        const res = await call('token_hash=h1&type=magiclink&next=%2Fportal%2Fwelcome');
+        expect(where(res)).toMatchObject(blocked ? { path: '/login', search: '?error=staff_password_required' } : { path: '/portal/welcome' });
+        if (blocked) expect(signsOut).toHaveBeenCalledWith({ scope: 'local' });
+        else expect(signsOut).not.toHaveBeenCalled();
     });
 
     it('recovery (token hash): always lands on /login/reset and marks the recovery window', async () => {

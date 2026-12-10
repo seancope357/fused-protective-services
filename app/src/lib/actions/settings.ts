@@ -1,6 +1,6 @@
 'use server';
 
-import { requireStaff } from '@/lib/auth';
+import { getEntryState, requireStaff } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { newPasswordProblem, passwordErrorMessage as passwordError } from '@/lib/security/policy';
 import { redirect } from 'next/navigation';
@@ -45,24 +45,14 @@ export async function changeOwnPassword(formData: FormData): Promise<void> {
     done('/portal/settings', 'Password changed.');
 }
 
-/**
- * First sign-in on a temporary password (SPEC-012 §4). The portal layout has
- * already sent this user here, after two-factor.
- *
- * Supabase rules that shape this, from the auth server's user update:
- *   - a user with a verified factor must hold an aal2 session to change a
- *     password. The proxy only lets an aal2 staff session into /portal, so it
- *     holds here;
- *   - with `secure_password_change` on, a session older than 24 hours must
- *     reauthenticate first. It is off in supabase/config.toml, and this page is
- *     reached minutes after sign-in, so a nonce is never needed. If a stale
- *     session does hit it, the user is told to sign in again.
- *
- * The flag is cleared with the service role because users cannot write their
- * own app_metadata — which is exactly why the flag lives there.
- */
+/** Finish staff onboarding after MFA. The account is still marked pending
+    until its password is saved and the session has refreshed. */
 export async function setInitialPassword(formData: FormData): Promise<void> {
-    const session = await requireStaff();
+    const state = await getEntryState();
+    if (state.kind !== 'ready') redirect('/login');
+    const { session } = state;
+    if (!session.mustChangePassword || (session.role !== 'owner' && session.role !== 'staff')) redirect('/');
+    if (state.mfa !== 'ok') redirect('/login?next=%2Fportal%2Fwelcome');
     const password = secret(formData, 'password');
     const problem = newPasswordProblem(password, secret(formData, 'confirm'));
     if (problem) done('/portal/welcome', problem, 'bad');
@@ -85,29 +75,4 @@ export async function setInitialPassword(formData: FormData): Promise<void> {
         redirect('/login?notice=password_set');
     }
     done('/portal', 'Your password is set. Welcome to the portal.');
-}
-
-/** Creates a staff account (email + password) — owner only. The account must
-    set its own password after its first two-factor sign-in (SPEC-012 §4). */
-export async function createStaffUser(formData: FormData): Promise<void> {
-    const session = await requireStaff();
-    if (session.role !== 'owner') done('/portal/settings', 'Only the owner can add staff.', 'bad');
-    const email = str(formData, 'email', 254).toLowerCase();
-    const password = secret(formData, 'password');
-    const fullName = str(formData, 'full_name', 200);
-    const role = str(formData, 'role') === 'owner' ? 'owner' : 'staff';
-    if (!email || newPasswordProblem(password, password)) done('/portal/settings', 'Email and a password of at least 12 characters are required.', 'bad');
-    const { supabaseAdmin } = await import('@/lib/supabase/admin');
-    const { error } = await supabaseAdmin().auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { role, full_name: fullName },
-        app_metadata: { must_change_password: true }
-    });
-    if (error) done('/portal/settings', `Could not create the account: ${error.message}`, 'bad');
-    done(
-        '/portal/settings',
-        `${role === 'owner' ? 'Owner' : 'Staff'} account created for ${email}. Give them the temporary password privately, in person or by phone. The first time they sign in they will set up an authenticator app and choose their own password.`
-    );
 }

@@ -28,8 +28,7 @@ export function EntryCard({ eyebrow, title, params, children }: { eyebrow?: stri
                 {children}
                 <footer className="entry-foot small">
                     <p>
-                        Need help? Dispatch: <a href={`tel:${site.phone.e164}`}>{site.phone.display}</a> ·{' '}
-                        <a href={`mailto:${site.email}`}>{site.email}</a>
+                        Need help signing in? <a href={`mailto:${site.email}`}>Email dispatch</a>
                     </p>
                     <p>
                         <a href={site.url} className="entry-foot__back">

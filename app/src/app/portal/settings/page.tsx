@@ -3,7 +3,8 @@ import { getSettings } from '@/lib/domain/queries';
 import { getSession } from '@/lib/auth';
 import { PageHead, Field, PlaceholderFlag, Disclosure } from '@/components/ui';
 import { StatusFromSearch, type SearchStatus } from '@/components/status-from-search';
-import { saveSettings, createStaffUser, changeOwnPassword } from '@/lib/actions/settings';
+import { saveSettings, changeOwnPassword } from '@/lib/actions/settings';
+import { inviteStaff } from '@/lib/actions/staff-invite';
 import { MIN_PASSWORD_LENGTH } from '@/lib/security/policy';
 import { site, tiers, netTerms, taxDefaults, invoiceDefaults } from '@/lib/shared';
 import { statusLabel } from '@/lib/format';
@@ -101,21 +102,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                     </form>
 
                     {session?.role === 'owner' ? (
-                        <form action={createStaffUser} className="card stack">
-                            <h2>Add command staff</h2>
+                        <form action={inviteStaff} className="card stack">
+                            <h2>Invite staff</h2>
+                            <p className="small muted">They’ll get a one-time setup email. Confirm with your own portal password before sending.</p>
                             <Field id="st_name" label="Full name">
-                                <input id="st_name" name="full_name" autoComplete="off" />
+                                <input id="st_name" name="full_name" autoComplete="off" maxLength={200} required />
                             </Field>
                             <Field id="st_email" label="Their email">
-                                <input id="st_email" name="email" type="email" inputMode="email" autoComplete="off" required />
+                                <input id="st_email" name="email" type="email" inputMode="email" autoComplete="off" maxLength={254} required />
                             </Field>
-                            <Field id="st_pw" label={`Temporary password (${MIN_PASSWORD_LENGTH}+ characters)`} hint="Give it to them in person or by phone. They choose their own the first time they sign in.">
-                                <input id="st_pw" name="password" type="password" minLength={MIN_PASSWORD_LENGTH} required autoComplete="new-password" aria-describedby="st_pw-hint" />
+                            <input type="hidden" autoComplete="username" value={session.email ?? ''} />
+                            <Field id="st_password" label="Your current password">
+                                <input id="st_password" name="owner_password" type="password" autoComplete="current-password" maxLength={200} required />
                             </Field>
-                            <Field id="st_role" label="Role">
-                                <select id="st_role" name="role" defaultValue="staff"><option value="staff">Staff</option><option value="owner">Owner</option></select>
-                            </Field>
-                            <div className="row"><button className="btn btn--ghost" type="submit">Create account</button></div>
+                            <div className="row"><button className="btn btn--ghost" type="submit">Send invitation</button></div>
                         </form>
                     ) : null}
                 </div>

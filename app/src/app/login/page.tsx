@@ -4,7 +4,7 @@ import { getEntryState } from '@/lib/auth';
 import { destinationFor, parseLoginMethod, safeNextPath, type EntryParams } from '@/lib/security/entry';
 import { EntryCard } from './entry-card';
 import { LoginForms } from './forms';
-import { passwordRecoveryEnabled } from '@/lib/security/recovery-flag';
+import { passwordRecoveryEnabled, staffEmailLinksEnabled } from '@/lib/security/recovery-flag';
 
 export const metadata: Metadata = { title: 'Sign in' };
 export const dynamic = 'force-dynamic';
@@ -40,9 +40,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     }
 
     const next = safeNextPath(params.next) ?? '/';
+    const linkError = params.error === 'expired_link' || params.error === 'invalid_link';
+    const clientOrOfficer = /^\/(?:client|officer)(?:\/|$)/.test(next.split(/[?#]/, 1)[0]);
+    const method = parseLoginMethod(params.as) ?? (linkError || clientOrOfficer ? 'link' : 'staff');
     return (
-        <EntryCard title="Sign in" params={params}>
-            <LoginForms next={next} initialMethod={parseLoginMethod(params.as)} recovery={passwordRecoveryEnabled()} />
+        <EntryCard title={method === 'staff' ? 'Sign in' : 'Sign in by email'} params={params}>
+            <LoginForms next={next} method={method} recovery={passwordRecoveryEnabled()} staffEmailLinks={staffEmailLinksEnabled()} />
         </EntryCard>
     );
 }

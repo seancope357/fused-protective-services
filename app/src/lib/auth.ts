@@ -66,10 +66,10 @@ export async function getEntryState(): Promise<EntryState> {
     if (!session) return { kind: 'no_profile', email: userData.user.email ?? null };
     if (session.role === 'client' && !session.clientId) return { kind: 'unlinked', session };
     const [{ data: factors }, { data: aal }] = await Promise.all([supabase.auth.mfa.listFactors(), supabase.auth.mfa.getAuthenticatorAssuranceLevel()]);
-    const hasVerifiedFactor = Boolean(factors?.totp?.some((f) => f.status === 'verified'));
+    const hasVerifiedFactor = factors?.all.some((f) => f.status === 'verified') ?? null;
     const currentLevel = aal?.currentLevel ?? null;
-    const mfa = evaluateMfa({ role: session.role, hasVerifiedFactor, currentLevel, nextLevel: aal?.nextLevel ?? null });
-    return { kind: 'ready', session, mfa, hasVerifiedFactor, aal: currentLevel };
+    const mfa = evaluateMfa({ role: session.role, userId: session.userId, hasVerifiedFactor, currentLevel, nextLevel: aal?.nextLevel ?? null }, process.env.PORTAL_PASSWORD_ONLY_OWNER_ID);
+    return { kind: 'ready', session, mfa, hasVerifiedFactor: hasVerifiedFactor === true, aal: currentLevel };
 }
 
 export async function requireStaff(): Promise<Session> {

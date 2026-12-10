@@ -117,32 +117,20 @@ d('portal entry, end to end (SPEC-022)', () => {
         if (temp.id) await admin.auth.admin.deleteUser(temp.id);
     });
 
-    it('method control: native radios, ?as deep link, remembered choice, no inline styles', async () => {
+    it('password-first screen and explicit email deep link render without inline styles', async () => {
         const context = await browser.newContext();
         const page = await context.newPage();
         await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
-        expect(await page.locator('[role=tablist], [role=tab]').count()).toBe(0);
-        expect(await page.locator('fieldset legend').innerText()).toMatch(/how do you sign in/i);
-        expect(await page.getByRole('radio', { name: /email link/i }).isChecked()).toBe(true);
+        expect(await page.getByLabel('Password', { exact: true }).count()).toBe(1);
         expect(await page.locator('main [style]').count()).toBe(0);
         expect(await page.getByText('Operations Portal').count()).toBe(1);
         expect(await page.locator('a[href="https://fusedprotectiveservices.com"]').count()).toBe(1);
+        expect(await page.getByRole('link', { name: /forgot password/i }).count()).toBe(1);
+        await shoot(page, 'login-staff');
+        await page.getByRole('link', { name: /client and officer sign-in/i }).click();
+        await page.waitForURL(/as=link/);
+        expect(await page.getByRole('button', { name: /email me a sign-in link/i }).count()).toBe(1);
         await shoot(page, 'login-link');
-
-        await page.getByRole('radio', { name: /email link/i }).focus();
-        await page.keyboard.press('ArrowRight'); // native radio group: arrow keys move the choice
-        expect(await page.getByRole('radio', { name: /command staff/i }).isChecked()).toBe(true);
-        expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ 'fps-login-method': 'staff' });
-        await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
-        await expect.poll(() => page.getByRole('radio', { name: /command staff/i }).isChecked()).toBe(true);
-
-        const fresh = await browser.newContext();
-        const p2 = await fresh.newPage();
-        await p2.goto(`${BASE}/login?as=staff`, { waitUntil: 'networkidle' });
-        expect(await p2.getByRole('radio', { name: /command staff/i }).isChecked()).toBe(true);
-        expect(await p2.getByRole('link', { name: /forgot password/i }).count()).toBe(1);
-        await shoot(p2, 'login-staff');
-        await fresh.close();
         await context.close();
     }, 120_000);
 
@@ -259,6 +247,137 @@ d('portal entry, end to end (SPEC-022)', () => {
         await shoot(page, 'recovery-expired');
         await context.close();
     }, 240_000);
+
+    const selectedOwners = [
+        { email: process.env.ENTRY_SINGLE_OWNER_EMAIL, id: process.env.ENTRY_SINGLE_OWNER_ID },
+        { email: process.env.ENTRY_SECOND_OWNER_EMAIL, id: process.env.ENTRY_SECOND_OWNER_ID }
+    ].filter((fixture): fixture is { email: string; id: string } => Boolean(fixture.email && fixture.id));
+    it.skipIf(!selectedOwners.length).each(selectedOwners)('a selected owner ($email) sets a password, signs in and invites Staff without a code', async ({ email, id }) => {
+        const password = `Entry-single-owner-${Date.now()}-new-password`;
+        const invitee = `entry-staff-${Date.now()}@demo.fps.local`;
+        const context = await browser.newContext();
+        try {
+            const page = await context.newPage();
+            await page.goto(`${BASE}/login?as=link&next=%2Fportal%2Fwelcome`);
+            await page.getByLabel('Email address').fill(email);
+            await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
+            await page.getByRole('heading', { name: 'Check your email' }).waitFor();
+            const message = await latestMail(email);
+            const link = (message.match(/href="([^"]+)"/)?.[1] ?? '').replace(/&amp;/g, '&');
+            expect(new URL(link).origin).toBe(BASE);
+            await page.goto(link);
+            await page.waitForURL(u => u.pathname === '/portal/welcome');
+            await page.goto(`${BASE}/portal/jobs`);
+            await page.waitForURL(u => u.pathname === '/portal/welcome');
+            await page.getByLabel('New password').fill(password);
+            await page.getByLabel('Type it again').fill(password);
+            await page.getByRole('button', { name: 'Save my password' }).click();
+            await page.waitForURL(u => u.pathname === '/portal');
+            await page.getByRole('heading', { name: 'What needs you today' }).waitFor();
+            await context.clearCookies();
+            await page.goto(`${BASE}/login`);
+            await page.getByLabel('Email address', { exact: true }).fill(email);
+            await page.getByLabel('Password', { exact: true }).fill(password);
+            await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+            await page.waitForURL(u => u.pathname === '/portal');
+            expect(await page.getByLabel('6-digit code').count()).toBe(0);
+            const { data: profile } = await admin.from('profiles').select('id, role').eq('email', email).single();
+            expect(profile).toMatchObject({ id, role: 'owner' });
+            const { data } = await admin.auth.admin.getUserById(profile!.id);
+            expect(data.user?.app_metadata.must_change_password).toBe(false);
+            expect(data.user?.factors?.some(f => f.status === 'verified') ?? false).toBe(false);
+            await page.goto(`${BASE}/portal/settings`);
+            const form = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Invite staff', exact: true }) });
+            const invite = async (ownerPassword: string) => {
+                await form.getByLabel('Full name').fill('Local New Staff');
+                await form.getByLabel('Their email').fill(invitee);
+                await form.getByLabel('Your current password').fill(ownerPassword);
+                await form.getByRole('button', { name: 'Send invitation' }).click();
+            };
+            await invite('not-this-owner-password');
+            await page.getByText('Could not confirm your password. No invitation was sent.').waitFor();
+            const { data: beforeInvite, error: beforeError } = await admin.from('profiles').select('id').eq('email', invitee).maybeSingle();
+            expect(beforeError).toBeNull();
+            expect(beforeInvite).toBeNull();
+            await invite(password);
+            await page.getByText(`Setup link sent to ${invitee}.`).waitFor();
+            expect(await latestMail(invitee)).toContain('choose your password');
+            const { data: staff } = await admin.from('profiles').select('role').eq('email', invitee).single();
+            expect(staff?.role).toBe('staff');
+            await context.clearCookies();
+            await page.goto(link);
+            await page.waitForURL(/\/login\?error=expired_link/);
+        } finally {
+            await context.close();
+            const { data: staff } = await admin.from('profiles').select('id').eq('email', invitee).maybeSingle();
+            if (staff?.id) await admin.auth.admin.deleteUser(staff.id);
+        }
+    }, 120_000);
+
+    it.skipIf(process.env.ENTRY_TEST_INVITES !== '1')('staff invitation: owner confirms password → setup email → MFA enrollment → own password', async () => {
+        const email = `entry-invite-${Date.now()}@demo.fps.local`;
+        const password = `Entry-invite-${Date.now()}-new-password`;
+        const ownerContext = await browser.newContext();
+        const inviteContext = await browser.newContext();
+        try {
+            const operator = await ownerContext.newPage();
+            const o = owner();
+            await passwordSignIn(operator, o, '/portal/settings');
+            await typeCode(operator, o.totpSecret, /\/portal\/settings/);
+            const form = operator.locator('form').filter({ has: operator.getByRole('heading', { name: 'Invite staff', exact: true }) });
+            await form.getByLabel('Full name').fill('Local Invited Staff');
+            await form.getByLabel('Their email').fill(email);
+            await form.getByLabel('Your current password').fill(o.password);
+            expect(await form.locator('select[name=role]').count()).toBe(0);
+            await form.getByRole('button', { name: 'Send invitation' }).click();
+            await operator.getByText(`Setup link sent to ${email}.`).waitFor();
+            const message = await latestMail(email);
+            const inviteUrl = String(message.match(/https?:\/\/[^\s"<]+/)?.[0] ?? '').replace(/&amp;/g, '&');
+            const parsed = new URL(inviteUrl);
+            expect(parsed.origin).toBe(BASE);
+            expect(parsed.pathname).toBe('/auth/confirm');
+            const invite = await inviteContext.newPage();
+            await invite.goto(inviteUrl);
+            await invite.waitForURL(/\/portal\/security/);
+            await invite.getByRole('button', { name: 'Start enrollment' }).click();
+            await invite.getByText(/enter the key manually/i).click();
+            const secret = (await invite.locator('.disclosure__body .mono').textContent())!.trim();
+            await waitForFreshStep(6);
+            await invite.getByLabel('6-digit code').fill(totp(secret));
+            await invite.getByRole('button', { name: 'Turn on two-factor' }).click();
+            await invite.getByText(/this session is at level aal2/i).waitFor();
+            await invite.goto(`${BASE}/portal`);
+            await invite.waitForURL(/\/portal\/welcome/);
+            await invite.getByLabel('New password').fill(password);
+            await invite.getByLabel('Type it again').fill(password);
+            await invite.getByRole('button', { name: 'Save my password' }).click();
+            await invite.waitForURL(u => u.pathname === '/portal');
+            await inviteContext.clearCookies();
+            await passwordSignIn(invite, { email, password });
+            await typeCode(invite, secret, /\/portal$/);
+            await inviteContext.clearCookies();
+            await invite.goto(inviteUrl);
+            await invite.waitForURL(/\/login\?error=expired_link/);
+        } finally {
+            await ownerContext.close();
+            await inviteContext.close();
+            const { data } = await admin.from('profiles').select('id').eq('email', email).maybeSingle();
+            if (data?.id) await admin.auth.admin.deleteUser(data.id);
+        }
+    }, 180_000);
+
+    it.skipIf(process.env.ENTRY_TEST_INVITES !== '1')('refuses a routine owner link after cutover without granting a portal session', async () => {
+        const context = await browser.newContext();
+        try {
+            const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email: owner().email });
+            if (error || !data.properties?.hashed_token) throw new Error('Could not mint the disposable owner link');
+            const page = await context.newPage();
+            await page.goto(`${BASE}/auth/confirm?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=magiclink&next=%2Fportal`);
+            await page.waitForURL(/\/login\?error=staff_password_required/);
+            await page.goto(`${BASE}/portal`);
+            await page.waitForURL(/\/login\?next=%2Fportal/);
+        } finally { await context.close(); }
+    }, 60_000);
 
     it('clients: next outside their area goes home; unlinked or profile-less accounts get a notice, never a loop', async () => {
         const signInByLink = async (email: string, next: string) => {

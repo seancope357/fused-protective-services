@@ -65,6 +65,7 @@ const NOTICES: Record<string, EntryNotice> = {
     'error:invalid_link': { tone: 'bad', text: 'That link is incomplete. Open it straight from the email, or request a new one below.' },
     'error:link_other_device': { tone: 'warn', text: 'Open the reset link in the same browser you requested it from, or request a new one here.' },
     'error:reset_expired': { tone: 'warn', text: 'Your password reset window has ended. Request a new reset link.' },
+    'error:staff_password_required': { tone: 'warn', text: 'Sign in with your password and authenticator. If you don’t remember your password, use Forgot password.' },
     'notice:password_set': { tone: 'good', text: 'Your password is set. Sign in again with your new password.' },
     'notice:signed_out': { tone: 'good', text: 'You are signed out.' }
 };
@@ -80,10 +81,8 @@ export function entryNotice(params: EntryParams): EntryNotice | null {
 
 /* ---------- Sign-in method ---------- */
 
+/** Where the recovery email and invite flows send someone after they sign in. */
 export type LoginMethod = 'link' | 'staff';
-/** localStorage key holding the last method chosen on this device. The method
-    only — an email address is never stored. */
-export const LOGIN_METHOD_KEY = 'fps-login-method';
 export const parseLoginMethod = (v: unknown): LoginMethod | null => (v === 'staff' || v === 'link' ? v : null);
 
 /** The screen the recovery flow ends on. */

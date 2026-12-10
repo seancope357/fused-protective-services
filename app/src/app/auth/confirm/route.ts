@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { safeNextPath, RESET_PATH, RECOVERY_COOKIE, RECOVERY_WINDOW_S, SESSION_COOKIES } from '@/lib/security/entry';
+import { routineStaffEmailLinkAllowed, staffEmailLinksEnabled } from '@/lib/security/recovery-flag';
 
 /** A redirect with a relative Location: the browser resolves it against the
     URL it actually used, so the target can never be another origin and the
@@ -52,6 +53,18 @@ export async function GET(request: NextRequest) {
         }
     } else {
         return toLogin('invalid_link');
+    }
+
+    /* The cutover also refuses previously issued routine staff links. An
+       unfinished invitation and the dedicated reset flow remain valid. */
+    if (!recovery && (!staffEmailLinksEnabled() || process.env.PORTAL_PASSWORD_ONLY_OWNER_ID)) {
+        const { getSession } = await import('@/lib/auth');
+        const session = await getSession();
+        if ((session?.role === 'owner' || session?.role === 'staff') && !session.mustChangePassword &&
+            !routineStaffEmailLinkAllowed(session.role, session.userId)) {
+            await supabase.auth.signOut({ scope: 'local' });
+            return toLogin('staff_password_required');
+        }
     }
 
     const response = go(target);

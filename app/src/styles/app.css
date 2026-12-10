@@ -652,24 +652,9 @@
     .entry-head h1 { margin: 0; }
     .entry-eyebrow { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--logo-gold-bevel); }
 
-    /* Method choice: native radios drawn as a two-segment control. */
-    .entry-method { border: 0; margin: 0; padding: 0; min-width: 0; }
-    .entry-method__legend { padding: 0; margin-bottom: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--logo-gold-specular); }
-    .entry-method__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--color-surface-glass); }
-    .entry-method__option {
-        position: relative; display: grid; align-content: center; gap: 2px; min-height: 56px; padding: 8px 10px;
-        border-radius: var(--radius-sm); cursor: pointer; text-align: center; color: var(--text-secondary);
-        transition: background var(--duration-fast), color var(--duration-fast);
-    }
-    .entry-method__option input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-    .entry-method__title { font-weight: 700; font-size: 15px; color: inherit; }
-    .entry-method__who { font-size: 12.5px; color: var(--text-tertiary); }
-    .entry-method__option:hover { color: var(--text-primary); }
-    .entry-method__option:has(input:checked) { background: var(--gradient-gold-brushed); color: #050504; }
-    .entry-method__option:has(input:checked) .entry-method__who { color: #2a2418; }
-    .entry-method__option:has(input:focus-visible) { outline: 2px solid var(--logo-gold-specular); outline-offset: 2px; }
-
-    .entry-label-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    /* The password form is the front door; alternative sign-in is bookmarkable. */
+    .entry-alternative { display: grid; justify-items: start; border-top: 1px solid var(--border-subtle); padding-top: 4px; }
+    .entry-standalone-link { justify-self: start; }
     .entry-link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--logo-gold-highlight); font-size: 14px; font-weight: 600; }
     .entry-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -689,8 +674,5 @@
 
     @media (min-width: 600px) {
         .entry-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .entry-method__option { transition: none; }
     }
 }

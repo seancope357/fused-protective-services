@@ -234,6 +234,8 @@ vercel build --prod                          # runs scripts/sync-shared.mjs, the
 vercel deploy --prebuilt --prod --yes
 ```
 
+**Production auth build gate:** start the Vercel build from a clean process with no demo or shell-exported `NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_*`, `APP_URL`, or test flag overrides. `vercel pull` is not enough: inherited values take precedence and Next.js can inline them. Inspect the compiled server bundles for the expected hosted project and reject any demo Supabase origin. Stage without promoting the domain, then verify the live candidate’s `/login` CSP uses the hosted origin and its auth callback reaches hosted Auth. Mail-provider acceptance and `/api/health` do not prove the sign-in callback works. Run destructive seeds only on disposable loopback databases, never hosted production.
+
 `scripts/sync-shared.mjs` mirrors `src/data`, `src/lib`, `src/styles/tokens.css` and
 `api/_lib` into `app/shared/` (gitignored) so the portal reads the same business facts
 the static site is generated from without importing above its root.
@@ -259,16 +261,23 @@ returns `{"ok":true,"report":{…}}`. Without the header: 401.
 
 ## 6. Accounts
 
-Command staff must enroll an authenticator app (TOTP) on first sign-in; the database refuses staff data to a password-only session once a factor exists. Sign-in attempts are limited (10 per address, 5 per email, per 15 minutes). Sessions end after 8 hours idle or 72 hours total. A nonce-based Content Security Policy and HSTS are set by the proxy and `next.config.ts`.
+Command staff must enroll an authenticator app (TOTP) on first sign-in, except the named owners below; the database refuses staff data to a password-only session once a factor exists. Sign-in attempts are limited (10 per address, 5 per email, per 15 minutes). Sessions end after 8 hours idle or 72 hours total. A nonce-based Content Security Policy and HSTS are set by the proxy and `next.config.ts`.
 
 - **Owner (Sean)** exists: `seancope357@gmail.com`, role `owner`. The initial password is
   in `~/.fused-portal-owner-initial-password` on the build Mac (mode 600); change it at
   Portal → Settings → *Change my password*, then delete the file.
-- **Cameron**: Portal → Settings → *Add command staff* (owner only), role `owner`.
+- **Cameron** exists: `dispatch@fusedprotectiveservices.com`, role `owner`, created 2026-12-10, listed in
+  `PORTAL_PASSWORD_ONLY_OWNER_ID` (no authenticator required while he has none). Until he has set his
+  password (`app_metadata.must_change_password`), give him access with one link from
+  `/login?as=link&next=/portal/welcome`: link → choose password → `/portal`. **Each new link cancels
+  the last** — send one, let him use it, and check `auth.users` before sending another.
+- **Owners and command staff:** `/login` opens an autofill-friendly password form. You still enter your authenticator code if you have one. `/login?as=link` is the client/officer entry and remains a temporary staff fallback during rollout.
+- **Staff invitations:** Portal → Settings → *Invite staff*. An Owner who has completed setup confirms with their own password each time, even in a signed-in browser. The form sends a one-time Resend link for a Staff account only; Owner provisioning is separate. The invitee enrolls an authenticator and sets their own password. If delivery fails, the pending Staff account can be invited again at the same address. Never email a temporary password.
 - **Clients**: never created by hand. Portal → Clients → *Invite billing contact* creates
   the scoped user and emails a sign-in link (needs §2).
-- Any account can also sign in by emailed link from `/login` once §2 is done.
-- **Forgotten staff password** (SPEC-022): `/login` → *Password + code* → *Forgot password?*
+- **Password-only rollout:** leave `STAFF_PASSWORD_ONLY` unset until both owners have verified password sign-in under their intended MFA policy and tested real reset delivery and completion. Then set `STAFF_PASSWORD_ONLY=true` on `fused-portal` if routine staff email links should stop; invitations and recovery still work, and clients and officers keep email sign-in. If recovery is disabled, the flag has no effect. Roll back by clearing `STAFF_PASSWORD_ONLY`; do not remove MFA or reset a user’s authenticator as a shortcut.
+- **Named owner authenticator exception:** `PORTAL_PASSWORD_ONLY_OWNER_ID` is server-only and accepts one or two comma-separated, preapproved Supabase Auth owner IDs. It skips enrollment only for those owners without a verified factor. It does not remove an existing factor, alter database policies, or exempt any other account. For an already-enrolled owner, verify password sign-in before their deliberate MFA unenrollment; do not disable MFA project-wide. When hosted recovery is enabled, the portal retires routine email links for these owners after setup. While recovery is off the existing fallback remains available. It is set in the `fused-portal` project env (Production, non-sensitive, since 2026-12-10) to Cameron's and Sean's IDs, so every deploy — Git or CLI — carries it; do not pass it with `--env` on a CLI deploy any more. Revert by restoring the prior variable value and redeploying the portal only; unenrolled owners removed from the list will be prompted to enroll. Do not set `STAFF_PASSWORD_ONLY` globally just to enable these exceptions.
+- **Forgotten staff password** (SPEC-022): `/login` → *Forgot password?*
   (or `/login/forgot`). The email comes from **Supabase's mailer**, not Resend. The link opens
   `/auth/confirm`, then `/login/mfa` (the authenticator code is still required), then
   `/login/reset`. Saving signs out every other session on the account. A lost authenticator is
