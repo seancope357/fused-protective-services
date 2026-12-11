@@ -17,11 +17,11 @@ export const aerialPage = () => html`<!doctype html>
 <path d="M1070 725L1330 625V672L1070 775Z" fill="#c2a776"/><path d="M1100 1000L950 900 1000 860 1260 1000" fill="#687173"/>
 <path d="M690 790L1040 630 1470 750V870L1080 1000 690 880Z" fill="none" stroke="#b8995a" stroke-width="2"/>
 </svg><canvas id="aerial-canvas" aria-label="Illustrative aircraft and fictional property"></canvas></div>
-<header class="aerial-nav"><a href="/" aria-label="Fused home">${site.shortName}<span> / AERIAL</span></a><a href="/#quote">Discuss your property ↗</a></header>
+<header class="aerial-nav"><a href="/" aria-label="Fused home">${site.shortName}<span> / AERIAL</span></a><a href="/?service=aerial#quote">Discuss your property ↗</a></header>
 <main id="aerial-track" tabindex="-1">${aerial.chapters.map((chapter, index) => html`
 <section class="aerial-chapter" aria-labelledby="chapter-${index}"><div class="aerial-copy"><p class="aerial-eyebrow">${chapter.eyebrow}</p>
 ${index === 0 ? html`<h1 id="chapter-${index}">${chapter.title}</h1>` : html`<h2 id="chapter-${index}">${chapter.title}</h2>`}
-<p>${chapter.body}</p>${index === 3 ? html`<a class="aerial-inquiry" href="/#quote">Request a conversation ↗</a><p class="aerial-disclaimer">Illustrative aircraft; no claim of Fused ownership or manufacturer endorsement. Fictional property. Operational scope is confirmed during inquiry.</p><a href="/assets/aerial/PROVENANCE.md">Asset credits &amp; provenance</a>` : html`<a class="aerial-next" href="#chapter-${index + 1}">Scroll to explore ↓</a>`}</div></section>`)}
+<p>${chapter.body}</p>${index === 3 ? html`<a class="aerial-inquiry" href="/?service=aerial#quote">Request a conversation ↗</a><p class="aerial-disclaimer">Illustrative aircraft; no claim of Fused ownership or manufacturer endorsement. Fictional property. Operational scope is confirmed during inquiry.</p><a href="/assets/aerial/PROVENANCE.md">Asset credits &amp; provenance</a>` : html`<a class="aerial-next" href="#chapter-${index + 1}">Scroll to explore ↓</a>`}</div></section>`)}
 </main>
 <aside class="aerial-controls" aria-label="Scene controls"><div class="aerial-view-label">Illustrative visualization</div>
 <div class="aerial-toolbar"><button data-action="sensor" aria-label="Toggle illustrative sensor view" aria-pressed="false" disabled>Sensor view</button><button data-action="pause" aria-pressed="false" disabled>Pause</button><button data-action="inspect" aria-pressed="false" aria-controls="aerial-inspect" disabled>Inspect</button></div>

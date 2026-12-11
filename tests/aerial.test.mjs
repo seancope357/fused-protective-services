@@ -20,7 +20,7 @@ test('reduced motion and inspect bounds', () => {
 });
 test('public aerial shell has no inline executable content and is indexable', () => {
     const page = String(aerialPage());
-    for (const marker of ['aerial-canvas', 'aerial-track', 'aerial-status', 'Illustrative visualization', '/#quote', '/assets/aerial/PROVENANCE.md']) assert.ok(page.includes(marker), marker);
+    for (const marker of ['aerial-canvas', 'aerial-track', 'aerial-status', 'Illustrative visualization', '/?service=aerial#quote', '/assets/aerial/PROVENANCE.md']) assert.ok(page.includes(marker), marker);
     for (const action of ['sensor', 'pause', 'inspect', 'reset', 'rotate-left', 'rotate-right', 'rotate-up', 'rotate-down']) assert.ok(page.includes(`data-action="${action}"`));
     assert.doesNotMatch(page, /\s(?:style|on\w+)=/);
     assert.doesNotMatch(page, /<script(?![^>]*src=)/);

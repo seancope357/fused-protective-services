@@ -96,6 +96,22 @@ export const spineIcons = {
     <path d="M20 22 C22 19 25 19 29 22" stroke="${G}" stroke-width="1" fill="none"/>
     <path d="M2 29 H30" stroke="${G}" stroke-width="1.8"/>`),
 
+    /* A quadcopter seen from above, inside a dashed coverage ring. The ring is
+       the same 2-1 dash as executive, commercial and construction; the body
+       dot is estate's centre dot; every stroke weight is one a sibling already
+       uses (1 ring, 1.4 rotors, 1.5 arms, 1.2 nose). The ring's
+       radius is 14.32 so its circumference (90) is a whole number of 3-unit
+       dash periods and the pattern closes without a stub at the seam. */
+    aerial: icon('0 0 32 32', `
+    <circle cx="16" cy="16" r="14.32" stroke="${G}" stroke-width="1" stroke-dasharray="2 1" fill="none"/>
+    <circle cx="9" cy="9" r="2.8" stroke="${G}" stroke-width="1.4" fill="none"/>
+    <circle cx="23" cy="9" r="2.8" stroke="${G}" stroke-width="1.4" fill="none"/>
+    <circle cx="9" cy="23" r="2.8" stroke="${G}" stroke-width="1.4" fill="none"/>
+    <circle cx="23" cy="23" r="2.8" stroke="${G}" stroke-width="1.4" fill="none"/>
+    <path d="M14.3 14.3 L11 11 M17.7 14.3 L21 11 M14.3 17.7 L11 21 M17.7 17.7 L21 21" stroke="${G}" stroke-width="1.5"/>
+    <circle cx="16" cy="16" r="2.5" fill="${G}"/>
+    <line x1="16" y1="13.5" x2="16" y2="8.5" stroke="${G}" stroke-width="1.2"/>`),
+
     shieldCheck: icon('0 0 32 32', `
     <path d="M16 2 L27 6 V15 C27 22 16 29 16 29 C16 29 5 22 5 15 V6 L16 2 Z" stroke="${G}" stroke-width="1.6" fill="none"/>
     <polyline points="11 16 15 20 21 12" stroke="${G}" stroke-width="1.8" fill="none"/>`)

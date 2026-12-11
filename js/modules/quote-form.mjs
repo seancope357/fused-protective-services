@@ -8,6 +8,9 @@
    Integrated with live /api/intake backend with local offline resilience.
    ========================================================================== */
 
+import { config, setField } from './config.mjs';
+import { serviceFromSearch } from './preselect.mjs';
+
 const reference = () => 'TX-FPS-' + String(Math.floor(1000 + Math.random() * 9000));
 
 async function deliver(payload) {
@@ -42,6 +45,10 @@ export function initQuoteForm() {
     const form = document.getElementById('securityQuoteForm');
     const status = document.getElementById('formStatus');
     if (!form) return;
+
+    /* /?service=aerial#quote: the browser has already scrolled to #quote; this
+       only chooses the option. setField ignores a value the form lacks. */
+    setField('formDivision', serviceFromSearch(window.location.search, config?.quote?.services));
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();

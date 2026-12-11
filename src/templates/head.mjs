@@ -8,7 +8,7 @@
 
 import { html, json } from '../lib/html.mjs';
 import { site } from '../data/site.mjs';
-import { divisions } from '../data/divisions.mjs';
+import { catalogDivisions } from '../data/divisions.mjs';
 import { faqs } from '../data/faq.mjs';
 import { aggregateRating } from '../data/reviews.mjs';
 
@@ -65,7 +65,7 @@ const structuredData = () => ({
             hasOfferCatalog: {
                 '@type': 'OfferCatalog',
                 name: 'Protective Services Catalog',
-                itemListElement: divisions.map((d) => ({
+                itemListElement: catalogDivisions.map((d) => ({
                     '@type': 'Offer',
                     itemOffered: {
                         '@type': 'Service',

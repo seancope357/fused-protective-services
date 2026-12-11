@@ -16,6 +16,22 @@
    <select> option, and the assessment/estimator pre-fill. It is the division's
    identity as far as the intake flow is concerned, so it must stay stable —
    changing it changes what the operations team receives.
+
+   Three optional fields exist because DIV-08 (Fused Aerial) is not a deployable
+   guard division, and none of them changes what the other seven do:
+
+     schema      The entry for the schema.org OfferCatalog. `null` is a decision,
+                 not an omission: the division is deliberately kept out of every
+                 structured service list (the catalog, and llms.txt by hand)
+                 until the owner confirms a Part 107 pilot and aviation
+                 insurance. Search and AI crawlers would otherwise read it as an
+                 offer. Remove the `null` and write the entry to list it.
+     link        { href, label }. The spine's action opens that page, rendered as
+                 an <a> in place of the "Deploy Division" button.
+     serviceKey  A stable, URL-safe name for the division's form option, so a
+                 link can say /?service=aerial#quote and preselect it. A key
+                 rather than the label because copy changes; `quoteValue` and
+                 this key are the two things that must not.
    ========================================================================== */
 
 export const divisions = [
@@ -173,8 +189,38 @@ export const divisions = [
             description:
                 'Door control, ID verification, patron de-escalation, and closing-time protection for restaurants, bars, lounges, and nightclubs.'
         }
+    },
+    {
+        id: 'div-08',
+        code: 'DIV-08 // AERIAL',
+        icon: 'aerial',
+        spineTitle: 'FUSED AERIAL',
+        badge: 'SCOPED SITE BY SITE',
+        heading: 'Fused Aerial',
+        description:
+            'An aerial view of your property that works alongside the officers on the ground, not in place of them. Whether it suits your site is decided one site at a time, in a conversation with you, and only with the property owner\'s permission.',
+        checklist: [
+            'An Aerial View That Complements Ground Officers',
+            'Scoped Site by Site, in Conversation',
+            'Planned Around the Property Owner\'s Permission',
+            'Planned Visits, Not Continuous Coverage'
+        ],
+        quoteValue: 'Fused Aerial (Inquiry)',
+        serviceKey: 'aerial',
+        link: { href: 'aerial', label: 'Explore Fused Aerial' },
+        schema: null
     }
 ];
 
 /** Ordinal label for a division, derived from position rather than stored. */
 export const divisionNumber = (index) => String(index + 1).padStart(2, '0');
+
+/** The divisions the schema.org OfferCatalog may list: every one with a
+    `schema` entry. `schema: null` is the explicit opt-out (see the header). */
+export const catalogDivisions = divisions.filter((division) => division.schema);
+
+/** serviceKey → quoteValue, for the divisions a link may preselect. This is
+    the slice the browser reads from the #fps-config island. */
+export const serviceOptions = Object.fromEntries(
+    divisions.filter((division) => division.serviceKey).map((division) => [division.serviceKey, division.quoteValue])
+);

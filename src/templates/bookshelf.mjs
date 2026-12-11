@@ -1,15 +1,29 @@
 /* ==========================================================================
    TACTICAL DIVISIONS — BOOKSHELF ACCORDION
-   Six spines from one data list. The rail is a real <button> with
+   One spine per division in the data list. The rail is a real <button> with
    aria-expanded: the previous version was a <div onmouseenter onclick>, so
    the entire capability index was unreachable by keyboard and silent to
    screen readers.
+
+   A spine's action is normally the Deploy button, which pre-fills the quote
+   form. A division with a `link` (Fused Aerial) swaps it for a real <a> to
+   that page, in the same visual class so the two read as one control.
    ========================================================================== */
 
 import { html } from '../lib/html.mjs';
 import { divisions, divisionNumber } from '../data/divisions.mjs';
 import { spineIcons } from '../data/icons.mjs';
 import { sectionHead } from './partials.mjs';
+
+/** The spine's one action: a link out when the division has one, else Deploy. */
+const action = (division, index) =>
+    division.link
+        ? html`<a class="btn-select-division" href="${division.link.href}">
+                            ${division.link.label} <span aria-hidden="true">&rarr;</span>
+                        </a>`
+        : html`<button type="button" class="btn-select-division" data-deploy="${division.quoteValue}">
+                            Deploy Division ${divisionNumber(index)} <span aria-hidden="true">&rarr;</span>
+                        </button>`;
 
 const spine = (division, index) => {
     const isFirst = index === 0;
@@ -32,9 +46,7 @@ const spine = (division, index) => {
                                 ${division.checklist.map((item) => html`<li>${item}</li>`)}
                             </ul>
                         </div>
-                        <button type="button" class="btn-select-division" data-deploy="${division.quoteValue}">
-                            Deploy Division ${divisionNumber(index)} <span aria-hidden="true">&rarr;</span>
-                        </button>
+                        ${action(division, index)}
                     </div>
                 </div>`;
 };
