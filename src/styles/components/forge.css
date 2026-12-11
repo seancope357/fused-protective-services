@@ -21,13 +21,16 @@
 .forge-track {
     position: relative;
     z-index: 1;
-    height: 350vh;
+    /* Halved runway (2026-11-27): 120vh of scroll, down from 250vh, so the
+       offer and the hero arrive in about half the time. The fast lane
+       (fast-lane.css) carries the offer before the show even starts. */
+    height: 220vh;
     pointer-events: none;
 }
 
 @media (max-width: 850px) {
     .forge-track {
-        height: 300vh;
+        height: 200vh;
     }
 }
 
@@ -185,24 +188,6 @@ html[data-forge-fallback] .forge-track {
     box-shadow: 0 0 12px var(--color-emerald-glow);
 }
 
-.forge-cue {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: clamp(18px, 3vh, 30px);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 3px;
-    color: var(--text-primary);
-    white-space: nowrap;
-    padding: 9px 16px;
-    border-radius: var(--radius-full);
-    background: rgba(5, 5, 4, 0.6);
-    border: 1px solid var(--border-subtle);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    opacity: clamp(0, (0.05 - var(--assembly, 0)) * 25, 1);
-}
 
 .forge-cue-arrow {
     display: inline-block;
@@ -210,8 +195,7 @@ html[data-forge-fallback] .forge-track {
 }
 
 /* A progress readout over a static fallback image would be a lie. */
-html[data-forge-fallback] .forge-hud-left,
-html[data-forge-fallback] .forge-cue {
+html[data-forge-fallback] .forge-hud-left {
     display: none;
 }
 
@@ -221,6 +205,5 @@ html[data-forge-fallback] .forge-cue {
    every width — "bottom-center is free" only ever held on desktop. */
 @media (max-width: 640px) {
     .forge-hud-left { display: none; }
-    .forge-cue { bottom: 84px; }
 }
 }

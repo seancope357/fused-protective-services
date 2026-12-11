@@ -13,6 +13,7 @@
 import { initErrorReport } from './modules/error-report.mjs';
 import { initDrawer } from './modules/drawer.mjs';
 import { initBookshelf } from './modules/bookshelf.mjs';
+import { initFastLane } from './modules/fast-lane.mjs';
 import { initProtocol } from './modules/protocol.mjs';
 import { initAssessment } from './modules/assessment.mjs';
 import { initEstimator } from './modules/estimator.mjs';
@@ -29,6 +30,7 @@ initErrorReport();
 
 for (const init of [
     initDrawer,
+    initFastLane,
     initBookshelf,
     initProtocol,
     initAssessment,

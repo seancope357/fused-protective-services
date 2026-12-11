@@ -30,15 +30,16 @@
    changes here.
    ========================================================================== */
 
-/* No script, so no camera to drive: the 350vh runway would be dead scroll. */
+/* No script, so no camera to drive: the 220vh runway would be dead scroll.
+   The fast lane needs nothing here: with no clock it simply stands, and its
+   request button is a plain #quote link. */
 .forge-track {
     height: 120vh;
 }
 
 /* An assembly readout and a "keep scrolling" cue over an emblem that will
    never assemble are both lies. Same reasoning as the fallback rules. */
-.forge-hud-left,
-.forge-cue {
+.forge-hud-left {
     display: none;
 }
 }

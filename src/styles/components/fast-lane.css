@@ -1,0 +1,161 @@
+@layer components {
+/* ==========================================================================
+   FAST LANE — the offer on the intro's first frame (src/data/fast-lane.mjs)
+   ==========================================================================
+   A glass strip parked low on the sticky stage, above the HUD chip and clear
+   of the floating dispatch bar. It is the only interactive thing on the
+   stage, so it re-enables pointer events the track switches off.
+
+   It rides the camera's --assembly clock out of the way: fully present for
+   the opening beat, gone by 0.30, so the story plays uninterrupted for anyone
+   who keeps scrolling. js/modules/fast-lane.mjs makes it inert at that point
+   (FADE_END there must match 0.30 here). On a still emblem — reduced motion
+   or the no-WebGL fallback — there is no story to make way for, so it stays,
+   and it takes the place of the finale motto, which on the fallback still
+   printed over the wordmark baked into the logo image. */
+
+.fast-lane {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(76px, 10vh, 104px);
+    transform: translate(-50%, calc(var(--assembly, 0) * 40px));
+    width: min(94vw, 1000px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-8);
+    row-gap: var(--space-3);
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--border-gold-subtle);
+    border-radius: var(--radius-xl);
+    background: rgba(5, 5, 4, 0.74);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    pointer-events: auto;
+    opacity: clamp(0, (0.30 - var(--assembly, 0)) * 7, 1);
+    z-index: 2;
+}
+
+.fast-lane-eyebrow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-gold-light);
+}
+
+/* A steady dot, not a pulse: "24/7" is a promise, not an alarm. */
+.fast-lane-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-emerald);
+}
+
+.fast-lane-sep {
+    color: var(--text-tertiary);
+}
+
+.fast-lane-promise {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: clamp(17px, 1.7vw, 22px);
+    font-weight: var(--display-weight);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--text-pure);
+    text-wrap: balance;
+}
+
+.fast-lane-actions {
+    display: flex;
+    gap: var(--space-3);
+}
+
+.fast-lane-actions > a {
+    white-space: nowrap;
+}
+
+/* The one filled control on the first frame: the action that decides whether
+   a visit becomes a lead. Flat gold, not the retired metallic gradient;
+   #050504 on #c6a25c measures about 8:1. */
+.fast-lane .fast-lane-request {
+    background: var(--text-gold-core);
+    border-color: var(--text-gold-core);
+    color: var(--color-void);
+    font-weight: 600;
+}
+
+.fast-lane .fast-lane-request:hover,
+.fast-lane .fast-lane-request:focus-visible {
+    background: var(--logo-gold-highlight);
+    border-color: var(--logo-gold-highlight);
+    color: var(--color-void);
+}
+
+.fast-lane-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+/* The opening line sits a little higher so it never meets the strip on a
+   short laptop screen. */
+.forge-beat-1 {
+    top: 42%;
+}
+
+/* ── Still emblem: the strip stays and replaces the motto ─────────────── */
+html[data-forge-fallback] .fast-lane {
+    opacity: 1;
+    transform: translateX(-50%);
+}
+
+html[data-forge-fallback] .forge-beat-3,
+html[data-forge-fallback] .fast-lane-hint {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fast-lane {
+        opacity: 1;
+        transform: translateX(-50%);
+    }
+
+    .forge-beat-3,
+    .fast-lane-hint {
+        display: none;
+    }
+}
+
+/* ── Phones: stack, two equal buttons, clear of the dispatch bar ────────── */
+@media (max-width: 720px) {
+    .fast-lane {
+        grid-template-columns: minmax(0, 1fr);
+        bottom: 84px;
+        padding: var(--space-4);
+        row-gap: var(--space-3);
+    }
+
+    .fast-lane-actions > a {
+        flex: 1 1 0;
+        padding-left: var(--space-3);
+        padding-right: var(--space-3);
+    }
+
+    .forge-beat-1 {
+        top: 36%;
+    }
+}
+}
