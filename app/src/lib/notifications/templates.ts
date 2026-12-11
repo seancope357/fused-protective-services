@@ -13,6 +13,7 @@ import { formatMoney } from '@/lib/money';
 import { fmtDateTime, fmtDateOnly, fmtTime } from '@/lib/format';
 import { site, divisionByQuoteValue, positionTitle, vettingStageById, vettingStageLabel } from '@/lib/shared';
 import type { Candidate, Client, Invoice, Job, Lead, Proposal, Quote, Review, Site, Payment } from '@/lib/db/types';
+import { currentDispatchPhone, dispatchContactText } from '@/lib/dispatch-line';
 
 export type Audience = 'owner' | 'client';
 export type Channel = 'email' | 'sms' | 'push';
@@ -52,7 +53,7 @@ export type Rule = {
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const button = (href: string, label: string) => `<p style="margin:0"><a href="${esc(href)}" style="display:inline-block;background:#c6a25c;color:#050504;font-weight:800;padding:12px 22px;border-radius:8px;text-decoration:none">${esc(label)}</a></p>`;
 const para = (text: string) => `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#a8a29e">${esc(text)}</p>`;
-const dispatchLine = `Dispatch: ${site.phone.display} · ${site.email}`;
+const dispatchLine = () => `Dispatch: ${dispatchContactText()}`;
 const firstName = (c?: Client | null) => (c?.billing_contact_name || c?.name || 'there').split(' ')[0];
 const divisionName = (v?: string | null) => divisionByQuoteValue(v)?.heading ?? v ?? 'Security detail';
 const jobWhen = (job: Job) => `${fmtDateTime(job.starts_at)} – ${fmtTime(job.ends_at)}`;
@@ -98,7 +99,7 @@ export const candidateRecipient = (candidate: Candidate): Client => ({
 const candidateName = (c?: Candidate) => (c?.full_name || 'there').split(' ')[0];
 
 function email(title: string, intro: string, rows: [string, string][], outroText: string[], cta?: { href: string; label: string }): EmailMessage {
-    const text = [title, '', intro, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', ...outroText, cta ? `\n${cta.label}: ${cta.href}` : '', '', dispatchLine].join('\n');
+    const text = [title, '', intro, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', ...outroText, cta ? `\n${cta.label}: ${cta.href}` : '', '', dispatchLine()].join('\n');
     const html = emailShell({
         title,
         intro: esc(intro),
@@ -268,7 +269,7 @@ export const rules: Rule[] = [
                 [],
                 link ? { href: link, label: 'View the detail' } : undefined
             ),
-        sms: ({ job }) => `FUSED reminder: ${job!.title} starts ${fmtDateTime(job!.starts_at)}. Officers arrive early. Questions: ${site.phone.display}. Reply STOP to opt out.`
+        sms: ({ job }) => `FUSED reminder: ${job!.title} starts ${fmtDateTime(job!.starts_at)}. Officers arrive early. Questions: ${currentDispatchPhone()?.display ?? site.email}. Reply STOP to opt out.`
     },
     {
         trigger: 'job_unstaffed_24h',

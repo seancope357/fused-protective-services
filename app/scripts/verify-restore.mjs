@@ -21,15 +21,15 @@ import pg from 'pg';
 /* The tables created by supabase/migrations. A restore missing one of these is
    a failed restore however healthy the dashboard looks. */
 export const EXPECTED_TABLES = [
-    'audit_log', 'candidate_applications', 'client_quotes', 'clients', 'intake_gate',
+    'alert_chats', 'audit_log', 'candidate_applications', 'client_quotes', 'clients', 'dispatch_line', 'intake_gate',
     'invoices', 'jobs', 'notifications', 'officers', 'payments', 'profiles', 'proposals',
     'quotes', 'reviews', 'settings', 'shift_assignments', 'shifts', 'sites',
-    'sms_opt_outs', 'stripe_events'
+    'sms_opt_outs', 'stripe_events', 'telegram_link_codes'
 ];
 
 /* RLS is on for these and they carry no policy on purpose: only the service
    role touches them, so "no policy" is deny-all to every signed-in session. */
-export const SERVICE_ROLE_ONLY_TABLES = ['intake_gate', 'stripe_events'];
+export const SERVICE_ROLE_ONLY_TABLES = ['intake_gate', 'stripe_events', 'telegram_link_codes'];
 
 const SQL = {
     policies: `

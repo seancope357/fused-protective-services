@@ -6,5 +6,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook|api/twilio/inbound|api/cron/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)']
+    matcher: ['/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook|api/twilio/inbound|api/telegram/webhook|api/cron/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)']
 };

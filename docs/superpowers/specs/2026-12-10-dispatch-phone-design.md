@@ -1,6 +1,11 @@
 # Owner-managed public dispatch phone
 
-**Status:** Direction approved by Sean on 2026-12-10. Written design for review; not implemented or deployed.
+**Status:** Direction approved by Sean on 2026-12-10. **Built 2026-12-10** with two decisions that supersede parts of the text below:
+
+1. **Website: auto-rebuild on save, not a live server renderer** (Sean chose this). Saving calls the marketing deploy hook; the build command `api/_deploy/apply-dispatch-phone.mjs` reads the stored number and patches the committed output, proven byte-identical to a full rebuild (`tests/dispatch-phone-deploy.test.mjs`). The site stays static; it updates in about 2 minutes. A production build that cannot read the number fails, so the previous deployment stays live.
+2. **Who may write: an owner whose session meets their own MFA rule, plus password confirmation,** instead of strict AAL2. Cameron's approved account has no authenticator; strict AAL2 would lock out the person the feature is for. Owners with an authenticator still need AAL2 (database `is_staff()`); every save re-confirms the password, like staff invites.
+
+Operational detail: RUNBOOK §3d.
 
 ## Outcome
 

@@ -177,44 +177,81 @@ arrives and opens the client portal.
 
 Every alert where the business pages **itself** goes over the Telegram Bot API: the
 emergency-lead page from `api/intake.mjs`, plus the portal's `lead_unanswered_2h` and
-`proposal_accepted` rules. Telegram is free and needs no carrier registration. Texting
-your own phone was never what 10DLC governs. Client texts stay on Twilio (§3).
+`proposal_accepted` rules. Telegram is free and needs no carrier registration. Client
+texts stay on Twilio (§3).
 
-Until both variables are set, every one of these pages is logged
-`skipped` / `no_telegram_recipient` in Portal → Message log. Nobody is paged.
+Pages go to every phone connected in **Portal → Settings → Urgent alerts to your
+phone**, plus any chat ids in the optional `TELEGRAM_ALERT_CHAT_IDS`. With no bot token,
+or no phone, every page is logged `skipped` / `no_telegram_recipient`. Nobody is paged.
 
-### 3t-a. Create the bot and find the chat ids (human steps, ~5 min)
+### 3t-a. Sean: create the bot (once, ~3 min)
 
-1. In Telegram, open **@BotFather** and send `/newbot`. Name it e.g. *Fused Dispatch*,
-   with a username ending in `bot`. BotFather replies with the **token**
-   (`123456789:AA…`). The token is a password: paste it only into Vercel.
-2. Each person who should be paged (Cameron, and Sean during the first weeks) opens
-   the new bot and taps **Start**. A bot cannot message someone who has not started it,
-   and a send to them fails as `telegram_403`.
-3. Get each person's **chat id**. With the token in your clipboard, open
-   `https://api.telegram.org/bot<token>/getUpdates` in a browser **on your own machine**
-   and read `message.chat.id` for each person who tapped Start. Do not paste that URL
-   anywhere else, because it contains the token.
-4. Use direct chat ids, not a group (SPEC-013, open decision 3): lead names and phone
-   numbers appear in the message.
-5. On Cameron's phone, confirm Telegram notifications are allowed **and** break through
-   Do Not Disturb / Focus. A page nobody hears is worse than no page.
+1. In Telegram, open **@BotFather** and send `/newbot`. Name it *Fused Dispatch*, with a
+   username ending in `bot` (e.g. `FusedDispatchBot`). BotFather replies with the
+   **token** (`123456789:AA…`). It is a password: paste it only into the commands below,
+   never into chat, email or a ticket.
+2. Optional, in BotFather: `/setuserpic` (the gold shield) and `/setdescription`
+   ("Urgent alerts for Fused Protective Services").
+3. Put the token on **both** projects, Production only. Each command prompts for the
+   value, so it never appears in shell history:
 
-### 3t-b. Variables (both projects, Production only)
+   ```bash
+   cd ~/projects/fused-protective-services        # marketing site (emergency page)
+   vercel env add TELEGRAM_BOT_TOKEN production
+   cd app                                          # portal (2-hour and proposal pages, Settings)
+   vercel env add TELEGRAM_BOT_TOKEN production
+   ```
+4. Redeploy both so they read it (an empty commit pushed to `main` does both), or
+   `vercel redeploy` the current production deployment of each.
 
-| Variable | Value |
-| :--- | :--- |
-| `TELEGRAM_BOT_TOKEN` | From BotFather. Sensitive. |
-| `TELEGRAM_ALERT_CHAT_IDS` | Comma-separated chat ids, e.g. `123456789,987654321`. |
+The webhook needs no manual step: the first **Connect my phone** registers it, with a
+secret derived from the token. Rotating the token (BotFather `/revoke`) means repeating
+step 3, redeploying, and reconnecting each phone.
 
-Set both on the marketing-site project (emergency page from intake) **and** the portal
-project (the 2-hour and proposal-accepted pages), then redeploy each.
+### 3t-b. Cameron: connect his phone (~1 min, on the phone itself)
 
-**Verify.** `GET /api/health` on both projects reports `configured.telegram: true`, and
-Portal → Settings shows *Urgent alerts to your phone (Telegram)* as ready. Then submit
-the quote form on production with **Emergency Tactical Dispatch** selected and a name
-starting `TEST`. Every chat id receives the page within seconds, and Portal → Message
-log shows one `push` row per chat id, status `sent`. Delete the test lead afterwards.
+1. Install Telegram and sign in.
+2. Portal → **Settings** → *Urgent alerts to your phone* → **Connect my phone**.
+   Telegram opens on the bot; tap **Start**. The bot answers "Connected: Cameron Harrell".
+   The link works once and expires after 15 minutes.
+3. In iOS/Android settings, allow Telegram notifications and let them through **Do Not
+   Disturb / Focus**. A page nobody hears is worse than no page.
+4. Back in Settings, tap **Send test alert**. It must ring.
+
+Sean can connect his own phone the same way during the first weeks. **Remove** stops
+paging a phone at once (recorded in the activity log). Only owners see these controls.
+
+**Verify.** `GET /api/health` on both projects reports `configured.telegram: true` once a
+phone is connected. Then submit the quote form on production with **Emergency Tactical
+Dispatch** selected and a name starting `TEST`: every connected phone gets the page
+within seconds, and Portal → Message log shows one `push` row per phone, status `sent`.
+Delete the test lead afterwards.
+
+---
+
+## 3d. Public dispatch number (owner-editable)
+
+Stored once in `public.dispatch_line` (migration `20261210120000`). Owners change it in
+**Portal → Settings → Public dispatch number** after confirming their password; the
+database also enforces owner + MFA rule and a valid, non-555-01xx US number, and the
+change is audited.
+
+- **Portal, emails, invoices, proposals:** read it live; a change shows immediately.
+- **Website:** the save calls the marketing project's deploy hook
+  (`MARKETING_DEPLOY_HOOK_URL` on the portal, Production, sensitive; hook
+  `dispatch-number-change` on `main`, created 2026-12-10). The marketing build command
+  `node api/_deploy/apply-dispatch-phone.mjs` reads the stored number and patches the
+  committed pages, so the site updates in about 2 minutes. Settings shows what the live
+  site is publishing.
+- **If the database is unreadable during a production build**, the build fails on
+  purpose and the previous deployment stays live. It never publishes a guess.
+- `src/data/site.mjs` keeps the seed number for local builds and tests. If the stored
+  number changes, the committed pages still carry the old one until someone runs
+  `node build.mjs` with an updated seed; production is unaffected because every deploy
+  patches. Update the seed when convenient.
+- Recovery from a mistaken change: an owner enters the previous number in Settings.
+- Rotating the hook: `vercel deploy-hooks list`/`remove` in the repo root, create a new
+  one, and replace `MARKETING_DEPLOY_HOOK_URL` on the portal (never print the URL).
 
 ---
 
@@ -604,7 +641,8 @@ delete it.
 | `DISPATCH_ALERT_TO` | both | owner alert inbox (fallback for Settings) |
 | `DISPATCH_ALERT_SMS_TO` | both | unused since SPEC-013; owner pages go over Telegram |
 | `TELEGRAM_BOT_TOKEN` | both | owner pages over Telegram (§3t). Sensitive. Without it every owner page logs `no_telegram_recipient` |
-| `TELEGRAM_ALERT_CHAT_IDS` | both | comma-separated chat ids that receive owner pages (§3t) |
+| `TELEGRAM_ALERT_CHAT_IDS` | both | optional: extra chat ids paged besides the phones connected in Settings (§3t) |
+| `MARKETING_DEPLOY_HOOK_URL` | portal | deploy hook the dispatch-number save calls so the website republishes (§3d). Sensitive |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | both | client SMS only; inbound signature check |
 | `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM` | both | SMS sender |
 | `VERCEL_ENV` | both | set automatically by Vercel; the only input to `deployEnv()`. Absent means development, so a non-Vercel runtime never sends. **Never set this by hand.** |

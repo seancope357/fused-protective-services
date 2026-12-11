@@ -305,7 +305,7 @@ a dependency order, the invariants every spec inherits, and a shared definition 
 | :---: | :--- | :--- | :--- |
 | **P1** | **Point alerts at Cameron** | Set `DISPATCH_ALERT_TO` to Cameron's dispatch inbox. | Cameron's email |
 | **P1** | **HubSpot CRM Activation** | Input Cameron's HubSpot Access Token / Webhook into Vercel env. | Cameron's HubSpot account |
-| **P1** | **Prove the dispatch line rings** | Gate A2: `(512) 555-0199` is marked confirmed in `site.mjs`, but it sits in the 555-01xx block reserved for fiction. Dial it from an outside phone. | Cameron / Sean |
+| ~~P1~~ | ~~**Prove the dispatch line rings**~~ | Closed 2026-12-11: `(210) 422-9994` came directly from Cameron; no dial test needed. | — |
 | **P1** | **Twilio credentials** | Code is live; set the four Twilio variables and `DISPATCH_ALERT_SMS_TO` (`docs/RUNBOOK.md` §3). | Twilio account, 10DLC |
 | **P0** | **Resend sender + Stripe keys + Twilio** | Everything client-facing waits on these accounts (`docs/RUNBOOK.md` §2–4). | Sean, Cameron |
 | **P0** | **Gold interactive-gradient decision** | Blocking the accessibility gate. A `--gradient-gold-brushed-ui` clamped at `#a1814c` for interactive faces; the decorative gradient stays as is. Reversible; the current ramp fails WCAG AA as a button face. (`--text-tertiary` → `#8f8a86` was approved and applied 2026-09-14.) | Cameron/Sean to approve the look |

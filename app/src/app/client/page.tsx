@@ -7,6 +7,8 @@ import { fmtDateTime, fmtDateOnly } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
 import { site } from '@/lib/shared';
 import type { Invoice, Job, Proposal } from '@/lib/db/types';
+import { getDispatchPhone } from '@/lib/dispatch-line';
+import { DispatchLink } from '@/components/dispatch-link';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +43,7 @@ const invoiceColumns: Column<Invoice>[] = [
 
 export default async function ClientHome() {
     const session = await requireClient();
+    const phone = await getDispatchPhone();
     const supabase = await createSupabaseServerClient();
     const [{ data: client }, { data: proposals }, { data: jobs }, { data: invoices }] = await Promise.all([
         supabase.from('clients').select('name').eq('id', session.clientId).maybeSingle(),
@@ -55,7 +58,7 @@ export default async function ClientHome() {
     return (
         <>
             <PageHead eyebrow={client?.name ?? 'Client'} title="Your protection, in one place">
-                Proposals to review, upcoming details and their briefs, and invoices. Dispatch is always at <a href={`tel:${site.phone.e164}`}>{site.phone.display}</a>.
+                Proposals to review, upcoming details and their briefs, and invoices. Dispatch is always at <DispatchLink phone={phone} />.
             </PageHead>
             <div className="grid grid--3 mb-4">
                 <Stat label="Proposals awaiting you" value={awaiting.length} gold={awaiting.length > 0} />

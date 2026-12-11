@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { deployEnv } from '@/lib/env';
 import { readHeartbeat, staleness, STALE_UNHEALTHY_MS } from '@/lib/heartbeat';
+import { ownerChatTargets } from '@/lib/telegram';
 
 /* ==========================================================================
    GET /api/health — the portal's liveness, configuration and heartbeat check.
@@ -30,14 +31,15 @@ export const dynamic = 'force-dynamic';
 const PROBE_TIMEOUT_MS = 2500;
 
 /** Presence, never any part of a value. See the header. */
-function configured() {
+function configured(telegramChats: boolean) {
     const has = (name: string) => Boolean(String(process.env[name] ?? '').trim());
     return {
         resend: has('RESEND_API_KEY') && has('DISPATCH_ALERT_FROM'),
         twilio: has('TWILIO_ACCOUNT_SID') && has('TWILIO_AUTH_TOKEN')
             && (has('TWILIO_FROM') || has('TWILIO_MESSAGING_SERVICE_SID')),
-        /* Owner pages (SPEC-013): a token with no chat id pages nobody. */
-        telegram: has('TELEGRAM_BOT_TOKEN') && has('TELEGRAM_ALERT_CHAT_IDS'),
+        /* Owner pages (SPEC-013): a token with no reachable chat pages nobody.
+           Chats are the env list plus phones connected in Portal → Settings. */
+        telegram: has('TELEGRAM_BOT_TOKEN') && telegramChats,
         stripe: has('STRIPE_SECRET_KEY') && has('STRIPE_WEBHOOK_SECRET'),
         sentry: has('SENTRY_DSN'),
         cron: has('CRON_SECRET'),
@@ -85,7 +87,7 @@ export async function GET() {
             stale_after_minutes: Math.floor(STALE_UNHEALTHY_MS / 60000),
             failed_rules: beat?.failed_rules?.length ?? 0
         },
-        configured: configured(),
+        configured: configured(supabase === 'ok' && (await ownerChatTargets()).length > 0),
         at: new Date().toISOString()
     }, {
         status: ok ? 200 : 503,

@@ -29,7 +29,8 @@ import { deployEnv, isProduction, suppressedOutsideProduction } from './_lib/env
 import { insertRow, selectRows, supabaseConfigured } from './_lib/supabase.mjs';
 import { logSends } from './_lib/notify-log.mjs';
 import { sendEmail, internalSender, publicSender } from './_lib/email.mjs';
-import { sendPush, ownerPushTargets, NO_PUSH_RECIPIENT } from './_lib/push.mjs';
+import { sendPush, NO_PUSH_RECIPIENT } from './_lib/push.mjs';
+import { ownerPushTargetsLive } from './_lib/alert-chats.mjs';
 import { gate, isHoneypotTripped, LIMITS } from './_lib/gate.mjs';
 import { site } from '../src/data/site.mjs';
 import { report } from './_lib/report.mjs';
@@ -147,7 +148,7 @@ async function alertOwner(ctx) {
 
     let push = { configured: false, ok: false };
     if (emergency) {
-        const recipients = ownerPushTargets();
+        const recipients = await ownerPushTargetsLive();
         if (!recipients.length) {
             push = { configured: false, ok: false, skipped: NO_PUSH_RECIPIENT };
         } else {

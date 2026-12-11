@@ -33,15 +33,15 @@ describe('verify-restore report shape', () => {
         const report = buildReport(fixture());
         expect(Object.keys(report.checks)).toEqual(['tableCounts', 'rlsPolicies', 'invoiceSequence']);
         expect(report.ok).toBe(true);
-        expect(report.checks.tableCounts).toMatchObject({ ok: true, expected: 20, found: 20, missing: [], totalRows: 66, empty: ['intake_gate'] });
-        expect(report.checks.rlsPolicies).toMatchObject({ ok: true, tables: 20, policies: 36, withoutRls: [], withoutPolicies: SERVICE_ROLE_ONLY_TABLES, unexpectedlyUnprotected: [] });
+        expect(report.checks.tableCounts).toMatchObject({ ok: true, expected: 23, found: 23, missing: [], totalRows: 75, empty: ['intake_gate'] });
+        expect(report.checks.rlsPolicies).toMatchObject({ ok: true, tables: 23, policies: 40, withoutRls: [], withoutPolicies: SERVICE_ROLE_ONLY_TABLES, unexpectedlyUnprotected: [] });
         expect(report.checks.invoiceSequence).toMatchObject({ ok: true, present: true, lastValue: 12, isCalled: true, nextValue: 13, invoiceCount: 12, highestIssued: 12, wouldReissue: false });
     });
 
     it('prints all three checks, numbered, with a pass mark and the per-table counts', () => {
         const out = renderReport(buildReport(fixture()));
-        expect(out).toContain('1 · TABLE COUNTS  [PASS]  20/20 tables, 66 rows');
-        expect(out).toContain('2 · RLS POLICIES  [PASS]  36 policies across 20 tables');
+        expect(out).toContain('1 · TABLE COUNTS  [PASS]  23/23 tables, 75 rows');
+        expect(out).toContain('2 · RLS POLICIES  [PASS]  40 policies across 23 tables');
         expect(out).toContain('3 · INVOICE SEQUENCE  [PASS]  12 invoices');
         expect(out).toMatch(/invoices\s+12/);
         expect(out).toContain('All three checks passed.');
@@ -52,7 +52,7 @@ describe('check 1 — table counts', () => {
     it('fails when a table did not come back', () => {
         const raw = fixture();
         const report = buildReport({ ...raw, present: raw.present.filter((t) => t !== 'payments') });
-        expect(report.checks.tableCounts).toMatchObject({ ok: false, found: 19, missing: ['payments'] });
+        expect(report.checks.tableCounts).toMatchObject({ ok: false, found: 22, missing: ['payments'] });
         expect(report.ok).toBe(false);
         expect(renderReport(report)).toContain('MISSING: payments');
     });
@@ -88,7 +88,7 @@ describe('check 2 — RLS policies', () => {
 
     it('does not fail on the service-role-only tables, which carry no policy by design', () => {
         const report = buildReport(fixture());
-        expect(report.checks.rlsPolicies.withoutPolicies).toEqual(['intake_gate', 'stripe_events']);
+        expect(report.checks.rlsPolicies.withoutPolicies).toEqual(['intake_gate', 'stripe_events', 'telegram_link_codes']);
         expect(report.checks.rlsPolicies.ok).toBe(true);
     });
 });

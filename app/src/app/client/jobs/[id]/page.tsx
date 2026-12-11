@@ -5,6 +5,8 @@ import { PageHead, Badge, Money } from '@/components/ui';
 import { DataTable, type Column } from '@/components/data-table';
 import { fmtDateOnly, fmtDateTime, fmtTime } from '@/lib/format';
 import { divisionByQuoteValue, site as company } from '@/lib/shared';
+import { getDispatchPhone } from '@/lib/dispatch-line';
+import { DispatchLink } from '@/components/dispatch-link';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +29,7 @@ export default async function ClientJobPage({ params }: { params: Promise<{ id: 
     const { id } = await params;
     const job = await getJob(id);
     if (!job) notFound();
-    const [site, shifts, invoices, review] = await Promise.all([getSite(job.site_id), listShifts(id), listInvoicesForJob(id), getReviewByJob(id)]);
+    const [site, shifts, invoices, review, phone] = await Promise.all([getSite(job.site_id), listShifts(id), listInvoicesForJob(id), getReviewByJob(id), getDispatchPhone()]);
     const billed = invoices.filter((i) => i.status !== 'draft');
     /* Once a detail is done, the one thing we ask of the client is a review. */
     const reviewPending = review && review.status !== 'submitted';
@@ -49,7 +51,7 @@ export default async function ClientJobPage({ params }: { params: Promise<{ id: 
                         <dt>Arrival</dt><dd>{job.arrival_window ?? 'Officers arrive 30 minutes before start'}</dd>
                         <dt>On-site contact</dt><dd>{[job.onsite_contact_name, job.onsite_contact_phone].filter(Boolean).join(' · ') || site?.onsite_contact_name || '—'}</dd>
                         <dt>What to prepare</dt><dd>{job.client_prep_notes ?? 'Nothing further is needed from you before arrival.'}</dd>
-                        <dt>Dispatch</dt><dd><a href={`tel:${company.phone.e164}`}>{company.phone.display}</a></dd>
+                        <dt>Dispatch</dt><dd><DispatchLink phone={phone} /></dd>
                     </dl>
                     {job.completion_summary ? <><h3 className="mt-6 mb-2">After-action summary</h3><p>{job.completion_summary}</p></> : null}
                 </section>

@@ -3,12 +3,14 @@ import { redirect } from 'next/navigation';
 import { getSession, homeFor } from '@/lib/auth';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { site, logoSrc, armedLevels } from '@/lib/shared';
-import { PageHead, Badge, Empty, PlaceholderFlag } from '@/components/ui';
+import { PageHead, Badge, Empty } from '@/components/ui';
 import { report } from '@/lib/observability';
 import {
     splitOfficerShifts, shiftWhen, startsIn, siteAddress, mapsHref, telHref,
     PAST_DAYS, UPCOMING_DAYS, type OfficerAssignmentRow, type OfficerShift
 } from '@/lib/domain/officer-shifts';
+import { getDispatchPhone } from '@/lib/dispatch-line';
+import { DispatchLink } from '@/components/dispatch-link';
 
 export const dynamic = 'force-dynamic';
 
@@ -134,7 +136,7 @@ export default async function OfficerHome() {
         }
     }
     const { next, upcoming, past } = splitOfficerShifts(rows, nowIso);
-    const dispatch = `tel:${site.phone.e164}`;
+    const phone = await getDispatchPhone();
     const firstName = session.fullName?.split(' ')[0];
 
     return (
@@ -156,7 +158,7 @@ export default async function OfficerHome() {
                 <PageHead
                     eyebrow={firstName ? `Officer · ${firstName}` : 'Officer'}
                     title="My shifts"
-                    primary={<a href={dispatch} className="btn btn--gold">Call dispatch · {site.phone.display}</a>}
+                    primary={<DispatchLink phone={phone} className="btn btn--gold" label={(d) => `Call dispatch · ${d}`} />}
                 >
                     Times are Austin time (Central). This page is read-only; dispatch makes every change.
                 </PageHead>
@@ -164,14 +166,14 @@ export default async function OfficerHome() {
                 <div className="stack mt-4">
                     {loadFailed ? (
                         <p className="alert alert--bad" role="status" aria-live="polite">
-                            Your shifts could not be loaded just now. Reload the page, or call dispatch at <a href={dispatch}>{site.phone.display}</a>.
+                            Your shifts could not be loaded just now. Reload the page, or contact dispatch at <DispatchLink phone={phone} />.
                         </p>
                     ) : null}
 
                     {next ? <NextShift shift={next} now={nowIso} /> : loadFailed ? null : (
                         <Empty>
                             <p>No shifts assigned yet; dispatch will contact you.</p>
-                            <p className="mt-2">Dispatch: <a href={dispatch}>{site.phone.display}</a> <PlaceholderFlag fact={site.phone} what="number" /></p>
+                            <p className="mt-2">Dispatch: <DispatchLink phone={phone} /></p>
                         </Empty>
                     )}
 
@@ -189,7 +191,7 @@ export default async function OfficerHome() {
                         </section>
                     ) : null}
 
-                    <p className="small muted">Clock-in and checkpoint scans are not in the portal yet. Dispatch: <a href={dispatch}>{site.phone.display}</a> <PlaceholderFlag fact={site.phone} what="number" /></p>
+                    <p className="small muted">Clock-in and checkpoint scans are not in the portal yet. Dispatch: <DispatchLink phone={phone} /></p>
                 </div>
             </main>
         </div>
