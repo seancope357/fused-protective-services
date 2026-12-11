@@ -52,7 +52,7 @@ describe('notification matrix', () => {
         expect(copy.sent).toBe(1);
         const lastEmail = (deps.sendEmail as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0];
         expect(lastEmail.to).toBe('jane@acme.example');
-        expect(lastEmail.text).toContain('(512) 555-0199');
+        expect(lastEmail.text).toContain('(210) 422-9994');
     });
 
     it('client SMS requires consent and honours STOP; email still goes', async () => {

@@ -4,13 +4,14 @@
    rendered in more than one place, which is why it lives in one place.
    ========================================================================== */
 
-/* The portal still consumes this shared legacy value. The unverified number
-   is not rendered on the marketing site. Supply Cameron’s real line, dial it
-   from an outside phone, then clear the release gate. */
+/* Dispatch line supplied by Sean on 2026-12-10, replacing the reserved
+   (512) 555-0199. The marketing site, portal and emails all read this one
+   value; change `display` and `e164` together. Dial it from an outside phone
+   before production. */
 const phone = {
-    display: '(512) 555-0199',
-    e164: '+15125550199',
-    placeholder: true
+    display: '(210) 422-9994',
+    e164: '+12104229994',
+    placeholder: false
 };
 
 /* 37 Tex. Admin. Code §35.9 requires a licensed security company to show its DPS

@@ -145,9 +145,7 @@ test('once a claim is verified, its copy may return', () => {
             /(id: 'dispatch-45-min',[\s\S]*?verified: )false/,
             '$1true'
         );
-        // Isolate the claim: give the fixture a supplied, dialable dispatch phone.
-        edit(dir, 'src/data/site.mjs', /const phone = \{[\s\S]*?\};/,
-            "const phone = {\n    display: '(210) 422-9994',\n    e164: '+12104229994',\n    placeholder: false\n};");
+        // The real dispatch phone is supplied and dialable, so only the claim changes.
         run(dir);
         const { code, out } = run(dir, '--verify-release');
         assert.equal(code, 0, out);

@@ -2,6 +2,10 @@
 
 Updated: 2026-12-10. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
 
+## Dispatch phone supplied (2026-12-10, local, not deployed)
+
+Sean supplied the dispatch line **(210) 422-9994** (`+12104229994`), replacing the reserved (512) 555-0199. Set once in `src/data/site.mjs` with `placeholder: false`; the marketing pages, structured data, legal pages, intake/email copy and portal (via `app/shared` sync) all read it. Regenerated HTML/CSP. Checks: `build.mjs --check` and `--verify-release` passed; site tests 219/219; portal vitest 369 passed, 238 DB-dependent skipped; `tsc` clean. Browser check of index/careers/privacy/terms/sms-consent: every `tel:` link dials +12104229994, no trace of 555-0199. Not committed or deployed. Still to do: dial the number from an outside phone before production.
+
 ## Guest intake launch release candidate
 
 Built on the verified service-first marketing site. A repeat is acknowledged only after the original reference is found in storage for the same environment. A reservation by itself returns a clear unconfirmed state and sends no duplicate alert. Visitor email is sent only after delivery to the business succeeds. The existing retry window, rate limit, owner transports, portal, and hosted database schema are unchanged. An unconfirmed request can be retried once the existing window has passed.
