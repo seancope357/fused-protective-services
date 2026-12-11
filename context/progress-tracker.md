@@ -2,9 +2,19 @@
 
 Updated: 2026-12-10. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
 
-## Dispatch phone supplied (2026-12-10, local, not deployed)
+## Single main release (2026-12-10)
 
-Sean supplied the dispatch line **(210) 422-9994** (`+12104229994`), replacing the reserved (512) 555-0199. Set once in `src/data/site.mjs` with `placeholder: false`; the marketing pages, structured data, legal pages, intake/email copy and portal (via `app/shared` sync) all read it. Regenerated HTML/CSP. Checks: `build.mjs --check` and `--verify-release` passed; site tests 219/219; portal vitest 369 passed, 238 DB-dependent skipped; `tsc` clean. Browser check of index/careers/privacy/terms/sms-consent: every `tel:` link dials +12104229994, no trace of 555-0199. Not committed or deployed. Still to do: dial the number from an outside phone before production.
+Every live branch was merged into one verified `main`: portal password-first entry and staff invites (#21), portal communication reliability, guest intake readiness, emergency owner alerts + guided 3-step quote form (#18–#20 line), the dispatch-phone spec, the published dispatch line, and the aerial estate refinement. Conflicts resolved toward the guest-intake honesty policy (no callback promise, 911 first, receipt only after proven delivery) while keeping the guided form and the lock-screen-minimal owner push.
+
+Checks on the merged tree: site tests 219/219; `build --check` up to date; `--verify-release` passed; design system 368 (both AA modes); homepage entry; aerial funnel 83; aerial scene 53 (run alone — it times out when another WebGL job or Unreal is loading the GPU); aerial nav; editorial parity identical; emergency journey; portal `tsc` clean, vitest 369 passed / 238 DB-skipped; db suite 61/61 on all migrations.
+
+Hosted Supabase: applied `20261007000000_notifications_push_channel` (channel check now email/sms/push) and `20261129120000_close_protection_priority` (Level IV PPO → `priority`). The latter now restates `SET search_path = ''` — `CREATE OR REPLACE` would otherwise have dropped the hardening from `20260908000000`. Migration history versions match the repo files.
+
+Superseded and experimental branches were archived as `archive/*` tags on GitHub, then deleted with their worktrees. Still open: Telegram bot setup (RUNBOOK §3t) — until then owner alerts are email-only; dial (210) 422-9994 from an outside phone; build the owner-editable dispatch phone (spec 2026-12-10, approved, not built).
+
+## Dispatch phone supplied (2026-12-10)
+
+Sean supplied the dispatch line **(210) 422-9994** (`+12104229994`), replacing the reserved (512) 555-0199. Set once in `src/data/site.mjs` with `placeholder: false`; the marketing pages, structured data, legal pages, intake/email copy and portal (via `app/shared` sync) all read it. Regenerated HTML/CSP. Checks: `build.mjs --check` and `--verify-release` passed; site tests 219/219; portal vitest 369 passed, 238 DB-dependent skipped; `tsc` clean. Browser check of index/careers/privacy/terms/sms-consent: every `tel:` link dials +12104229994, no trace of 555-0199. Shipped in the single main release above. Still to do: dial the number from an outside phone before production.
 
 ## Guest intake launch release candidate
 
