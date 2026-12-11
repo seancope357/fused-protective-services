@@ -1,14 +1,25 @@
 # Progress Tracker
 
-Updated: 2026-12-10. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
+Updated: 2026-12-11. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
+
+## RLS audit, profiles fix and PR #22 merge (2026-12-11, LIVE)
+
+Hosted audit (read-only queries on `zphyvnouierjwjqjvahs`): all 24 `public` tables have RLS on; no views; every SECURITY DEFINER function pins `search_path` and none is executable by `anon`; `intake_gate`, `stripe_events`, `telegram_link_codes` are deny-all (service role only) by design. Clients are scoped by `current_client_id()`, officers by `current_officer_id()`.
+
+Found and fixed: `profiles_staff_all` let any staff login UPDATE any profile. `current_role_name()` reads `profiles.role`, so staff could make themselves owner (bypassing every owner-only policy) or move a client login to another client. Migration `20261211130000_profiles_read_only`: browser sessions read only (self, or all for staff); writes are service-role only, which is all the portal uses. DB test 5/5 (3 red before). Applied to hosted and read back: policies `profiles_self_read`, `profiles_staff_read`; `authenticated` has no INSERT/UPDATE/DELETE.
+
+CI repair: `verify-restore` now expects `alert_chats`, `dispatch_line`, `telegram_link_codes` and treats `telegram_link_codes` as service-role-only. The axe scan timed out once on `/aerial` (renderer timeout, no aerial changes); passed on rerun. All PR #22 checks green.
+
+Merged PR #22 (Sean authorized) → `main` `948190f`. Git deploys: marketing `dpl_9EbY9XMYb6c4Efa6CmmuUd9s6ycp` (build step read the stored number: "matches the committed one"), portal `dpl_6kxhQBYdr7J5cUGZywgs4uVoEraA`. Live checks: website 5× (210) 422-9994, 7 tel links; portal `/login` 200, health ok, 404 page now shows the number. Portal rollback: `dpl_DNaXKb7JRboCYfdeMkNy3y3K1vyk`.
+
+Remaining RLS notes, not defects: staff (non-owner) still have full write on operational tables (clients, jobs, quotes, invoices, payments, officers) by design; `payments_staff_all` lets staff record a payment by hand. Narrow these when owner controls §1 (staff access) is built if Cameron wants staff restricted.
 
 ## Owner controls phase 2, §0: settings lockdown (2026-12-11, LIVE on the portal)
 
 **Released 2026-12-11 (Sean authorized push, hosted migration and portal deploy).** Hosted Supabase `zphyvnouierjwjqjvahs`: applied `20261210120000_dispatch_line`, `20261210130000_telegram_alert_chats` (PR #22, needed by the portal code) and `20261211120000_settings_owner_writes`; recorded versions set to the filenames. Read back: settings policies `settings_staff_read`/`owner_insert`/`owner_update`/`owner_delete`, both audit triggers, one `dispatch_line` row `+12104229994` with the publishable CHECK, `alert_chats` and `telegram_link_codes` present. Portal built from `c32db26` in a clean env (bundle references the hosted project, no loopback), staged with `--skip-domain`, verified (`/login` CSP hosted origin, `/api/health` ok), then promoted: `dpl_DNaXKb7JRboCYfdeMkNy3y3K1vyk`. Rollback: `dpl_C5gRa53xRg2Lwhpz8Pto9qZc5kNE`. Live `/login`, `/login/mfa`, `/review/*` show (210) 422-9994 read from the database.
 
 Open from this release:
-- The portal's 404 page is prerendered at build (the local build can't read the sensitive service key), so it shows the dispatch email rather than the number. Make `not-found.tsx` dynamic next deploy.
-- PR #22 is not merged, so the marketing deploy hook still builds `main` without `apply-dispatch-phone.mjs`. If Cameron changes the number in Settings before PR #22 merges, the portal updates but the website keeps (210) 422-9994; Settings shows what the website publishes.
+- ~~404 page showed the email~~ and ~~PR #22 unmerged~~: both resolved by the PR #22 merge and Git deploy above.
 - Telegram bot not configured; Settings shows "Not set up yet".
 
 Staff could change any setting, including where Cameron's urgent alerts go (`owner_email`, `owner_phone`) and quote defaults. Now staff can read settings but only an owner (under their own MFA rule) can change them; nobody in a browser can touch the scheduler heartbeat; every change except heartbeat ticks is audited. Migration `20261211120000_settings_owner_writes.sql`; `saveSettings` refuses non-owners first; the Settings form is read-only for staff.
