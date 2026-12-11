@@ -141,6 +141,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
                     <form action={saveSettings} className="card stack">
                         <h2>Alerts and defaults</h2>
+                        {isOwner ? null : <p className="small muted">Only the owner can change these.</p>}
+                        <fieldset className="stack" disabled={!isOwner}>
                         <Field id="owner_name" label="Owner name">
                             <input id="owner_name" name="owner_name" defaultValue={s.owner_name ?? ''} placeholder="Cameron Harrell" autoComplete="name" />
                         </Field>
@@ -159,7 +161,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         <Field id="proposal_terms" label="Terms printed on proposals" hint="If blank, proposals use the invoice terms shown on your website.">
                             <textarea id="proposal_terms" name="proposal_terms" rows={4} defaultValue={s.proposal_terms ?? ''} aria-describedby="proposal_terms-hint" />
                         </Field>
-                        <div className="row"><button className="btn btn--gold" type="submit">Save settings</button></div>
+                        </fieldset>
+                        {isOwner ? <div className="row"><button className="btn btn--gold" type="submit">Save settings</button></div> : null}
                     </form>
 
                     <form action={changeOwnPassword} className="card stack">

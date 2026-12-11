@@ -13,13 +13,22 @@ const KEYS = ['owner_name', 'owner_email', 'owner_phone', 'default_tax_rate_pct'
    sign in. Capped only so a pasted essay is not sent to the auth server. */
 const secret = (fd: FormData, key: string): string => String(fd.get(key) ?? '').slice(0, 200);
 
-/** Key/value settings; the notification engine reads owner_email / owner_phone. */
+/** Key/value settings; the notification engine reads owner_email / owner_phone.
+    Owner only: these decide where urgent alerts go and what quotes charge.
+    The database enforces the same rule (20261211120000_settings_owner_writes);
+    this refuses first with a plain message. Only keys the form actually sent
+    are touched, so saving never wipes a setting the form does not show. */
 export async function saveSettings(formData: FormData): Promise<void> {
-    await requireStaff();
+    const session = await requireStaff();
+    if (session.role !== 'owner') done('/portal/settings', 'Only the owner can change alerts and defaults.', 'bad');
     const supabase = await createSupabaseServerClient();
-    const rows = KEYS.map((key) => ({ key, value: str(formData, key, 4000), updated_at: new Date().toISOString() })).filter((r) => r.value !== '');
-    const empty = KEYS.filter((key) => str(formData, key) === '');
-    if (empty.length) await supabase.from('settings').delete().in('key', empty);
+    const sent = KEYS.filter((key) => formData.has(key));
+    const rows = sent.map((key) => ({ key, value: str(formData, key, 4000), updated_at: new Date().toISOString() })).filter((r) => r.value !== '');
+    const empty = sent.filter((key) => str(formData, key) === '');
+    if (empty.length) {
+        const { error } = await supabase.from('settings').delete().in('key', empty);
+        if (error) done('/portal/settings', `Could not save: ${error.message}`, 'bad');
+    }
     if (rows.length) {
         const { error } = await supabase.from('settings').upsert(rows, { onConflict: 'key' });
         if (error) done('/portal/settings', `Could not save: ${error.message}`, 'bad');

@@ -11,6 +11,8 @@ Each control reuses the PR #22 pattern:
 
 ## 0. Found while planning: staff can edit owner settings (fix first)
 
+**Status 2026-12-11: built and tested locally** (migration `20261211120000_settings_owner_writes.sql`); not yet applied to hosted Supabase.
+
 `public.settings` has a single policy, `settings_staff_all`. Any staff login can write any key. That includes:
 
 - `owner_email` and `owner_phone`, where urgent alerts go. A staff account could quietly redirect them.
