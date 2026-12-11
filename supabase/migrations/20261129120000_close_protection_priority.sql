@@ -14,6 +14,8 @@
 -- src/data/intake.mjs (triagePriority), used by api/intake.mjs and serve.py.
 --
 -- Replaces the function body only; the trigger itself is untouched.
+-- CREATE OR REPLACE resets function settings, so the empty search_path from
+-- 20260908000000_harden_function_search_path is restated here.
 -- Rerunnable. Existing rows keep the priority they were filed with.
 -- =============================================================================
 
@@ -31,4 +33,5 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+SET search_path = '';
