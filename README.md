@@ -145,7 +145,7 @@ red PLACEHOLDER flag beside it on **every** host, and makes
 `node build.mjs --verify-release` exit 1. The DPS-record street address the same rule
 requires is still owed ([`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md) §2).
 
-The dispatch phone `(512) 555-0199` is marked confirmed, but it sits in the 555-01xx
-block reserved for fiction — dial it before launch ([`docs/GO_LIVE.md`](docs/GO_LIVE.md) A2).
+The dispatch phone is `(210) 422-9994`, supplied directly by Cameron
+([`docs/GO_LIVE.md`](docs/GO_LIVE.md) A2).
 Changing `phone` in `site.mjs` updates the nav, drawer, dispatch bar, footer, schema.org
 record and confirmation emails at once.

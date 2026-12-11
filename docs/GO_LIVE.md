@@ -64,8 +64,8 @@ statement the site makes that must be true.
       production included, with no JavaScript involved. That is intended pressure, not a
       defect — the alternative is advertising a licence number that is not ours. Connecting
       the custom domain no longer hides it.
-- [x] **A2 · Prove the dispatch line rings.** *Done 2026-11-23: Sean confirmed
-      `(512) 555-0199` is a real, working number.* If it ever changes, edit `display` and
+- [x] **A2 · Dispatch line confirmed.** *Done 2026-12-11: `(210) 422-9994` came directly
+      from Cameron; Sean confirmed no dial test is needed.* If it ever changes, edit `display` and
       `e164` in `src/data/site.mjs`.
       Every ad, the nav, the drawer, the dispatch bar, the footer, the schema record and
       the confirmation emails read from that one field. **Owner: Cameron / Sean.**

@@ -6,8 +6,8 @@
 
 /* Dispatch line supplied by Sean on 2026-12-10, replacing the reserved
    (512) 555-0199. The marketing site, portal and emails all read this one
-   value; change `display` and `e164` together. Dial it from an outside phone
-   before production. */
+   value; change `display` and `e164` together. Cameron gave this number
+   directly; no dial test is required. */
 const phone = {
     display: '(210) 422-9994',
     e164: '+12104229994',
