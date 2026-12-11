@@ -66,4 +66,5 @@ test('the same number is a no-op, and an invalid one is refused before any write
 test('vercel.json runs the deploy step as the marketing build command', () => {
     const config = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
     assert.equal(config.buildCommand, 'node api/_deploy/apply-dispatch-phone.mjs');
+    assert.equal(config.outputDirectory, '.', 'without it Vercel demands a "public" folder');
 });

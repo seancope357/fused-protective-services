@@ -191,6 +191,9 @@ function vercelConfig(pages) {
         /* Publishes the owner's stored dispatch number at deploy time (Portal →
            Settings). Patches the committed output only; see the file header. */
         buildCommand: 'node api/_deploy/apply-dispatch-phone.mjs',
+        /* A build command makes Vercel look for a "public" folder; the site is
+           served from the repository root (filtered by .vercelignore). */
+        outputDirectory: '.',
         cleanUrls: true,
         trailingSlash: false,
         headers: [
