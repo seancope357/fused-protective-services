@@ -1,8 +1,9 @@
 @layer components {
 /* Only /assembly loads this under <noscript>. Keep the still and the final
-   caption without the scroll runway and progress UI. */
+   caption without the scroll runway or the "keep scrolling" cue. Mirrors the
+   html[data-forge-fallback] rules in src/styles/components/forge.css; keep
+   the two in step. */
 .forge-track { height: 100vh; }
-.forge-hud-left,
 .forge-cue,
 .forge-beat-1,
 .forge-beat-2 { display: none; }
