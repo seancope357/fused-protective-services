@@ -2,13 +2,20 @@
 
 Updated: 2026-12-10. This file tracks the current implementation unit; [PROGRESS.md](../PROGRESS.md) retains the broader operational history and backlog.
 
-## Owner controls phase 2, §0: settings lockdown (2026-12-11, local, uncommitted)
+## Owner controls phase 2, §0: settings lockdown (2026-12-11, LIVE on the portal)
+
+**Released 2026-12-11 (Sean authorized push, hosted migration and portal deploy).** Hosted Supabase `zphyvnouierjwjqjvahs`: applied `20261210120000_dispatch_line`, `20261210130000_telegram_alert_chats` (PR #22, needed by the portal code) and `20261211120000_settings_owner_writes`; recorded versions set to the filenames. Read back: settings policies `settings_staff_read`/`owner_insert`/`owner_update`/`owner_delete`, both audit triggers, one `dispatch_line` row `+12104229994` with the publishable CHECK, `alert_chats` and `telegram_link_codes` present. Portal built from `c32db26` in a clean env (bundle references the hosted project, no loopback), staged with `--skip-domain`, verified (`/login` CSP hosted origin, `/api/health` ok), then promoted: `dpl_DNaXKb7JRboCYfdeMkNy3y3K1vyk`. Rollback: `dpl_C5gRa53xRg2Lwhpz8Pto9qZc5kNE`. Live `/login`, `/login/mfa`, `/review/*` show (210) 422-9994 read from the database.
+
+Open from this release:
+- The portal's 404 page is prerendered at build (the local build can't read the sensitive service key), so it shows the dispatch email rather than the number. Make `not-found.tsx` dynamic next deploy.
+- PR #22 is not merged, so the marketing deploy hook still builds `main` without `apply-dispatch-phone.mjs`. If Cameron changes the number in Settings before PR #22 merges, the portal updates but the website keeps (210) 422-9994; Settings shows what the website publishes.
+- Telegram bot not configured; Settings shows "Not set up yet".
 
 Staff could change any setting, including where Cameron's urgent alerts go (`owner_email`, `owner_phone`) and quote defaults. Now staff can read settings but only an owner (under their own MFA rule) can change them; nobody in a browser can touch the scheduler heartbeat; every change except heartbeat ticks is audited. Migration `20261211120000_settings_owner_writes.sql`; `saveSettings` refuses non-owners first; the Settings form is read-only for staff.
 
 Also fixed: saving "Alerts and defaults" deleted every setting the form doesn't show (`default_tax_rate_pct`, `default_net_term_id`, plus owner keys whose fields were empty). Only submitted fields are touched now.
 
-Checks: new DB suite 7/7 (4 failed before the migration); new action test 3/3 (2 failed before the fix); full DB suite 78/78; portal 476 passed, 177 skipped; `tsc` clean; site 228/228; build check and release gate passed. Against the local Supabase stack through the real API: a temporary staff login read 5 settings and was refused on write (RLS); a temporary owner login saved, was refused on the heartbeat, and the change was audited as `owner`; both probe users removed. Settings page not browser-checked as staff. Hosted migration not applied; not committed or pushed.
+Checks: new DB suite 7/7 (4 failed before the migration); new action test 3/3 (2 failed before the fix); full DB suite 78/78; portal 476 passed, 177 skipped; `tsc` clean; site 228/228; build check and release gate passed. Against the local Supabase stack through the real API: a temporary staff login read 5 settings and was refused on write (RLS); a temporary owner login saved, was refused on the heartbeat, and the change was audited as `owner`; both probe users removed. Settings page not browser-checked as staff. Released as recorded above.
 
 ## Single main release (2026-12-10)
 
