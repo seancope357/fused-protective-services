@@ -9,6 +9,7 @@ import { sendEmail, publicSender } from '@/lib/transports';
 import { logNotification } from '@/lib/notifications/log';
 import { appUrl, site, netTermById } from '@/lib/shared';
 import { done, str, optStr, bool } from './util';
+import { dispatchContactText, getDispatchPhone } from '@/lib/dispatch-line';
 
 const clientSchema = z.object({
     kind: z.enum(['company', 'individual']),
@@ -140,7 +141,7 @@ export async function invitePortalUser(formData: FormData): Promise<void> {
     if (linkError || !link?.properties?.hashed_token) done(`/portal/clients/${clientId}`, `Could not mint a sign-in link: ${linkError?.message}`, 'bad');
     const url = `${appUrl()}/auth/confirm?token_hash=${encodeURIComponent(link.properties.hashed_token)}&type=magiclink&next=/client`;
     const subject = `Your ${site.name} client portal`;
-    const text = `${client.billing_contact_name || client.name},\n\nYour ${site.name} client portal is ready: proposals, detail briefs, invoices and payment in one place.\n\nSign in: ${url}\n\nThe link works once and expires in one hour. Request a fresh one any time at ${appUrl()}/login.\n\n${site.phone.display} · ${site.email}`;
+    const text = `${client.billing_contact_name || client.name},\n\nYour ${site.name} client portal is ready: proposals, detail briefs, invoices and payment in one place.\n\nSign in: ${url}\n\nThe link works once and expires in one hour. Request a fresh one any time at ${appUrl()}/login.\n\n${dispatchContactText(await getDispatchPhone())}`;
     const result = await sendEmail({ from, to: email, subject, text, html: `<pre style="font-family:Outfit,system-ui,sans-serif;white-space:pre-wrap">${text.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]!)}</pre>` });
     await logNotification({ trigger: 'portal_invite', channel: 'email', recipient: email, recipientRole: 'client', entityType: 'client', entityId: clientId, subject, result });
     if (!result.ok) done(`/portal/clients/${clientId}`, 'The portal user exists but the invitation email failed to send. Check the notification log.', 'warn');

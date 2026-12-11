@@ -5,6 +5,8 @@ import { site } from '@/lib/shared';
 import { destinationFor, RESET_PATH } from '@/lib/security/entry';
 import { EntryCard } from '../entry-card';
 import { MfaChallengeForm } from './form';
+import { getDispatchPhone } from '@/lib/dispatch-line';
+import { DispatchLink } from '@/components/dispatch-link';
 
 export const metadata: Metadata = { title: 'Verify sign-in' };
 export const dynamic = 'force-dynamic';
@@ -18,6 +20,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
     /* Nothing to verify (already at aal2, not staff, or no factor yet): go on.
        The proxy still sends an unenrolled staff member to enrolment. */
     if (state.mfa !== 'challenge') redirect(destination);
+    const phone = await getDispatchPhone();
     const recovering = destination === RESET_PATH;
     return (
         <EntryCard eyebrow={recovering ? 'Password reset · step 2 of 3' : 'Command staff · step 2 of 2'} title="Enter your authenticator code">
@@ -28,7 +31,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
             <MfaChallengeForm next={destination} />
             <p className="small entry-lost">
                 Lost your phone or authenticator? Contact the owner through dispatch at{' '}
-                <a href={`tel:${site.phone.e164}`}>{site.phone.display}</a> or <a href={`mailto:${site.email}`}>{site.email}</a>. Two-factor is
+                {phone ? <><DispatchLink phone={phone} /> or </> : null}<a href={`mailto:${site.email}`}>{site.email}</a>. Two-factor is
                 only reset after we confirm who you are.
             </p>
             <form action="/auth/signout" method="post">

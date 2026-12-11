@@ -5,6 +5,8 @@ import { stripeConfigured, balanceCents } from '@/lib/stripe';
 import { fmtDateOnly, fmtDateTime, statusLabel, titleCase } from '@/lib/format';
 import { site } from '@/lib/shared';
 import type { Invoice, Payment } from '@/lib/db/types';
+import { getDispatchPhone } from '@/lib/dispatch-line';
+import { DispatchLink } from '@/components/dispatch-link';
 
 /** Whether this invoice can be paid online right now. A page that pins the pay
     button in its action bar must ask this first: PageHead draws the bar for any
@@ -35,16 +37,16 @@ const paymentColumns: Column<Payment>[] = [
     the pay button come first: most people arrive from an emailed link on a
     phone, and paying should not need a scroll. The breakdown follows.
     `payButton={false}` when the page already pins the button in its action bar. */
-export function PayPanel({ invoice, payments, status, returnTo, payButton = true }: { invoice: Invoice; payments: Payment[]; status?: string; returnTo?: string; payButton?: boolean }) {
+export async function PayPanel({ invoice, payments, status, returnTo, payButton = true }: { invoice: Invoice; payments: Payment[]; status?: string; returnTo?: string; payButton?: boolean }) {
     const balance = balanceCents(invoice);
     const settled = balance <= 0 || invoice.status === 'void';
-    const tel = <a href={`tel:${site.phone.e164}`}>{site.phone.display}</a>;
+    const tel = <DispatchLink phone={await getDispatchPhone()} />;
     const banner =
         status === 'received' ? { tone: 'good', text: <>Thank you — your payment is on its way. Card payments confirm within seconds; bank transfers can take a few business days. We email your receipt as soon as the payment clears, and this page shows it then.</> } :
         status === 'cancelled' ? { tone: 'warn', text: <>Checkout was cancelled. Nothing was charged.</> } :
         status === 'settled' ? { tone: 'good', text: <>This invoice is already paid. Thank you.</> } :
-        status === 'unavailable' ? { tone: 'bad', text: <>Online payment isn&rsquo;t available right now. Please pay by check or call {tel}.</> } :
-        status === 'error' ? { tone: 'bad', text: <>We couldn&rsquo;t open checkout. Please try again, or call {tel}.</> } : null;
+        status === 'unavailable' ? { tone: 'bad', text: <>Online payment isn&rsquo;t available right now. Please pay by check or contact {tel}.</> } :
+        status === 'error' ? { tone: 'bad', text: <>We couldn&rsquo;t open checkout. Please try again, or contact {tel}.</> } : null;
 
     return (
         <>

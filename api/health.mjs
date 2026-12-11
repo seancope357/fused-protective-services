@@ -32,6 +32,7 @@
 import { cors } from './_lib/http.mjs';
 import { deployEnv } from './_lib/env.mjs';
 import { reachable } from './_lib/supabase.mjs';
+import { ownerPushTargetsLive } from './_lib/alert-chats.mjs';
 
 /* Kept under the monitor's own timeout so we answer with a verdict rather than
    letting the monitor time out. "Unreachable" and "no response" look identical
@@ -39,7 +40,7 @@ import { reachable } from './_lib/supabase.mjs';
 const PROBE_TIMEOUT_MS = 2500;
 
 /** Booleans only — see the header. Presence, never any part of a value. */
-function configured() {
+function configured(telegramChats) {
     const has = (name) => Boolean(String(process.env[name] ?? '').trim());
     return {
         /* Email can send at all only with a key AND a verified sender; either
@@ -48,8 +49,9 @@ function configured() {
         resend: has('RESEND_API_KEY') && has('DISPATCH_ALERT_FROM'),
         twilio: has('TWILIO_ACCOUNT_SID') && has('TWILIO_AUTH_TOKEN')
             && (has('TWILIO_FROM') || has('TWILIO_MESSAGING_SERVICE_SID')),
-        /* Owner pages (SPEC-013): a token with no chat id pages nobody. */
-        telegram: has('TELEGRAM_BOT_TOKEN') && has('TELEGRAM_ALERT_CHAT_IDS'),
+        /* Owner pages (SPEC-013): a token with no reachable chat pages nobody.
+           Chats are the env list plus phones connected in Portal → Settings. */
+        telegram: has('TELEGRAM_BOT_TOKEN') && telegramChats,
         webhook: has('DISPATCH_ALERT_WEBHOOK') || has('HUBSPOT_WEBHOOK_URL'),
         ops_alerts: has('OPS_ALERT_TO') || has('DISPATCH_ALERT_TO')
     };
@@ -77,7 +79,7 @@ export default async function handler(req, res) {
         ok,
         env: deployEnv(),
         checks: { supabase },
-        configured: configured(),
+        configured: configured(ok && (await ownerPushTargetsLive()).length > 0),
         at: new Date().toISOString()
     });
 }

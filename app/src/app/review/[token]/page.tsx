@@ -6,6 +6,8 @@ import { Field } from '@/components/ui';
 import { submitReview } from '@/lib/actions/reviews';
 import { fmtDateOnly } from '@/lib/format';
 import { site, logoSrc } from '@/lib/shared';
+import { getDispatchPhone } from '@/lib/dispatch-line';
+import { DispatchLink } from '@/components/dispatch-link';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Leave a review' };
@@ -14,6 +16,7 @@ export const metadata: Metadata = { title: 'Leave a review' };
    one column, 44px stars, a full-width submit at the bottom of a short form. */
 export default async function ReviewPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<SearchStatus> }) {
     const { token } = await params;
+    const phone = await getDispatchPhone();
     if (!/^[0-9a-f]{48}$/.test(token)) notFound();
     const { data: review } = await supabaseAdmin().from('reviews').select('*, jobs(title, starts_at), clients(name, billing_contact_name)').eq('token', token).maybeSingle();
     if (!review) notFound();
@@ -50,7 +53,7 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
                         <button className="btn btn--gold btn--block" type="submit">Send my review</button>
                     </form>
                 )}
-                <p className="small muted wrap-anywhere">Questions? <a href={`tel:${site.phone.e164}`}>{site.phone.display}</a> · <a href={`mailto:${site.email}`}>{site.email}</a></p>
+                <p className="small muted wrap-anywhere">Questions? {phone ? <><DispatchLink phone={phone} /> · </> : null}<a href={`mailto:${site.email}`}>{site.email}</a></p>
             </div>
         </main>
     );

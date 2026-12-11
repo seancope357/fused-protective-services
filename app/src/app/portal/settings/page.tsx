@@ -9,7 +9,11 @@ import { MIN_PASSWORD_LENGTH } from '@/lib/security/policy';
 import { site, tiers, netTerms, taxDefaults, invoiceDefaults } from '@/lib/shared';
 import { statusLabel } from '@/lib/format';
 import { rules, type Rule } from '@/lib/notifications/templates';
-import { emailConfigured, smsConfigured, publicSender, ownerPushTargets } from '@/lib/transports';
+import { emailConfigured, smsConfigured, publicSender } from '@/lib/transports';
+import { getDispatchPhone, type DispatchPhone } from '@/lib/dispatch-line';
+import { connectedChats, ownerChatTargets, telegramConfigured } from '@/lib/telegram';
+import { saveDispatchLine, connectTelegram, sendTestAlert, removeAlertPhone } from '@/lib/actions/owner-controls';
+import { fmtDateOnly } from '@/lib/format';
 import { stripeConfigured } from '@/lib/stripe';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +40,24 @@ const WHEN: Record<string, string> = {
     daily_digest: 'Every morning'
 };
 
+/** What the live website is actually publishing right now — read, not assumed. */
+async function websiteNumber(): Promise<string | null | 'unknown'> {
+    try {
+        const res = await fetch(site.url, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+        if (!res.ok) return 'unknown';
+        const match = /href="tel:(\+1\d{10})"/.exec(await res.text());
+        return match ? match[1] : null;
+    } catch {
+        return 'unknown';
+    }
+}
+
+function WebsiteStatus({ live, phone }: { live: string | null | 'unknown'; phone: DispatchPhone | null }) {
+    if (live === 'unknown') return <p className="small muted">Couldn’t check the website just now.</p>;
+    if (live && phone && live === phone.e164) return <p className="small"><span className="status-good">Website shows this number</span></p>;
+    return <p className="small"><span className="status-warn">The website still shows {live ?? 'no number'}.</span> It updates about 2 minutes after a change.</p>;
+}
+
 function ruleSentence(rule: Rule): string {
     const when = WHEN[rule.trigger] ?? `When ${statusLabel(rule.trigger)}`;
     const how = rule.channels.map((c) => ({ email: 'email', sms: 'text', push: 'send a Telegram alert to' })[c]).join(' and ');
@@ -46,7 +68,8 @@ function ruleSentence(rule: Rule): string {
 }
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<SearchStatus> }) {
-    const [settings, session] = await Promise.all([getSettings(), getSession()]);
+    const [settings, session, dispatchPhone, liveNumber, chats, chatTargets] = await Promise.all([getSettings(), getSession(), getDispatchPhone(), websiteNumber(), connectedChats(), ownerChatTargets()]);
+    const isOwner = session?.role === 'owner';
     const s = settings as Record<string, string | undefined>;
     /* Plain status for Cameron; the variable names stay one tap away for Sean,
        who wires these up. */
@@ -55,7 +78,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         { label: 'Email sender address', ok: Boolean(publicSender()), env: 'DISPATCH_ALERT_FROM on the verified domain' },
         /* Owner alerts go over Telegram (SPEC-013). Ready only with the bot
            token AND at least one chat id, because either alone pages nobody. */
-        { label: 'Urgent alerts to your phone (Telegram)', ok: ownerPushTargets().length > 0, env: 'TELEGRAM_BOT_TOKEN and TELEGRAM_ALERT_CHAT_IDS' },
+        { label: 'Urgent alerts to your phone (Telegram)', ok: chatTargets.length > 0, env: 'TELEGRAM_BOT_TOKEN, plus a phone connected below (or TELEGRAM_ALERT_CHAT_IDS)' },
         { label: 'Text messages to clients', ok: smsConfigured(), env: 'TWILIO_* variables (needs 10DLC registration)' },
         { label: 'Card payments', ok: stripeConfigured(), env: 'STRIPE_SECRET_KEY' },
         { label: 'Payment confirmations', ok: Boolean(process.env.STRIPE_WEBHOOK_SECRET), env: 'STRIPE_WEBHOOK_SECRET' },
@@ -70,6 +93,52 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {/* Source order is the phone order: the things Cameron changes come first. */}
             <div className="grid grid--2 mt-4 align-start">
                 <div className="stack">
+                    {isOwner ? (
+                        <form action={saveDispatchLine} className="card card--gold stack" aria-labelledby="h-dispatch">
+                            <h2 id="h-dispatch">Public dispatch number</h2>
+                            <p className="small muted">The number customers call. It shows on your website, the portal, invoices, proposals and every email. This is not where your alerts go.</p>
+                            <p>Now: <strong>{dispatchPhone ? dispatchPhone.display : 'could not be loaded'}</strong></p>
+                            <WebsiteStatus live={liveNumber} phone={dispatchPhone} />
+                            <Field id="dispatch_phone" label="New dispatch number" hint="A US number with area code. Call it from another phone after saving.">
+                                <input id="dispatch_phone" name="dispatch_phone" type="tel" inputMode="tel" autoComplete="off" maxLength={40} required placeholder="(210) 555-0123" aria-describedby="dispatch_phone-hint" />
+                            </Field>
+                            <input type="hidden" autoComplete="username" value={session?.email ?? ''} />
+                            <Field id="dispatch_pw" label="Your current password">
+                                <input id="dispatch_pw" name="owner_password" type="password" autoComplete="current-password" maxLength={200} required />
+                            </Field>
+                            <div className="row"><button className="btn btn--gold" type="submit">Change dispatch number</button></div>
+                        </form>
+                    ) : null}
+
+                    {isOwner ? (
+                        <section className="card stack" aria-labelledby="h-telegram">
+                            <h2 id="h-telegram">Urgent alerts to your phone</h2>
+                            {telegramConfigured() ? (
+                                <>
+                                    <p className="small muted">Emergency requests and leads still waiting after 2 hours ring these phones through Telegram. On the phone that should ring, tap Connect, then press Start in Telegram.</p>
+                                    {chats.length ? (
+                                        <ul className="stack" aria-label="Connected phones">
+                                            {chats.map((c) => (
+                                                <li key={c.id} className="row">
+                                                    <span>{c.label} <span className="small muted">· connected {fmtDateOnly(c.connected_at.slice(0, 10))}</span></span>
+                                                    <form action={removeAlertPhone}>
+                                                        <input type="hidden" name="id" value={c.id} />
+                                                        <button className="btn btn--ghost" type="submit" aria-label={`Stop alerts to ${c.label}`}>Remove</button>
+                                                    </form>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : <p><span className="status-warn">No phone connected yet — nobody is paged.</span></p>}
+                                    <div className="row">
+                                        <form action={connectTelegram}><button className="btn btn--gold" type="submit">Connect my phone</button></form>
+                                        <form action={sendTestAlert}><button className="btn btn--ghost" type="submit">Send test alert</button></form>
+                                    </div>
+                                    <p className="small muted">In Telegram, allow notifications for the bot and let them through Do Not Disturb.</p>
+                                </>
+                            ) : <p><span className="status-warn">Not set up yet — Sean is adding the alert bot.</span></p>}
+                        </section>
+                    ) : null}
+
                     <form action={saveSettings} className="card stack">
                         <h2>Alerts and defaults</h2>
                         <Field id="owner_name" label="Owner name">
@@ -154,7 +223,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         <h2 id="h-site">Shown on your website</h2>
                         <p className="small muted mb-4">To change these, ask Sean.</p>
                         <dl className="kv">
-                            <dt>Dispatch line</dt><dd>{site.phone.display} <PlaceholderFlag fact={site.phone} what="phone" /></dd>
                             <dt>Licence</dt><dd>{site.licenseNumber.value} <PlaceholderFlag fact={site.licenseNumber} what="licence number" /></dd>
                             <dt>Rate card</dt><dd>{tiers.map((t) => `${t.name} $${t.rate}/hr`).join('\n')}</dd>
                             <dt>Payment terms</dt><dd>{netTerms.map((t) => t.label).join(', ')}</dd>

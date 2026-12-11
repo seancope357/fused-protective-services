@@ -11,6 +11,7 @@ import type { Invoice } from '@/lib/db/types';
 import { nextJobsFromShifts, type ShiftWithJob, type UpcomingJob } from '@/lib/domain/upcoming';
 import { shortStaffedJobs, type CoverableShiftWithJob, type ShortStaffedJob } from '@/lib/domain/coverage';
 import { ResponseTimeCard } from '@/components/response-time-card';
+import { getDispatchPhone } from '@/lib/dispatch-line';
 
 export const dynamic = 'force-dynamic';
 
@@ -144,6 +145,7 @@ export default async function Dashboard() {
     /* An empty Today is four zeros and no next move (SPEC-012). Until the
        business has done each thing once, the first card says what to do and
        links to where it is done; the next step is the one gold button. */
+    const dispatchPhone = await getDispatchPhone();
     const steps = gettingStartedSteps(facts);
     const nextStep = steps.find((s) => !s.done);
     const doneCount = steps.filter((s) => s.done).length;
@@ -151,7 +153,7 @@ export default async function Dashboard() {
     return (
         <>
             <PageHead eyebrow="Command" title="What needs you today">
-                {site.phone.placeholder ? <span className="placeholder-flag">Placeholder phone still on the site — see Settings</span> : null}
+                {dispatchPhone ? null : <span className="placeholder-flag">The public dispatch number could not be loaded — see Settings</span>}
             </PageHead>
 
             {allDone(steps) ? null : (

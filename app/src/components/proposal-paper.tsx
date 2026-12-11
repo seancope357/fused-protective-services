@@ -2,10 +2,12 @@ import { site, divisionByQuoteValue, armedLevels, logoSrc } from '@/lib/shared';
 import { formatMoney } from '@/lib/money';
 import { fmtDateOnly, fmtDateTime } from '@/lib/format';
 import type { Client, Proposal, Quote } from '@/lib/db/types';
+import { getDispatchPhone } from '@/lib/dispatch-line';
 
 /** The client-facing document. Renders identically in the portal, the client
     view, and print. Frozen values come from the snapshot once sent. */
-export function ProposalPaper({ proposal, quote, client, signature }: { proposal: Proposal; quote: Quote; client: Client | null; signature?: React.ReactNode }) {
+export async function ProposalPaper({ proposal, quote, client, signature }: { proposal: Proposal; quote: Quote; client: Client | null; signature?: React.ReactNode }) {
+    const phone = await getDispatchPhone();
     const division = divisionByQuoteValue(quote.division_quote_value);
     const level = armedLevels.find((l) => l.id === quote.armed_level)?.label ?? quote.armed_level;
     return (
@@ -19,7 +21,7 @@ export function ProposalPaper({ proposal, quote, client, signature }: { proposal
                     </div>
                 </div>
                 <address className="paper__contact" style={{ fontStyle: 'normal' }}>
-                    {site.address.locality}, {site.address.region}<br />{site.phone.display}<br />{site.email}<br />
+                    {site.address.locality}, {site.address.region}<br />{phone ? <>{phone.display}<br /></> : null}{site.email}<br />
                     <span className="small">{site.licenseNumber.label} {site.licenseNumber.value}</span>
                 </address>
             </header>

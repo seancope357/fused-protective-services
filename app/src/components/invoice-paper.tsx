@@ -2,9 +2,11 @@ import { site, invoiceDefaults, logoSrc } from '@/lib/shared';
 import { formatMoney } from '@/lib/money';
 import { fmtDateOnly } from '@/lib/format';
 import type { Invoice } from '@/lib/db/types';
+import { getDispatchPhone } from '@/lib/dispatch-line';
 
 /** The invoice document: gold-on-white, prints on one Letter page. */
-export function InvoicePaper({ invoice, payUrl, qrSvg }: { invoice: Invoice; payUrl?: string | null; qrSvg?: string | null }) {
+export async function InvoicePaper({ invoice, payUrl, qrSvg }: { invoice: Invoice; payUrl?: string | null; qrSvg?: string | null }) {
+    const phone = await getDispatchPhone();
     const balance = Math.max(0, invoice.total_cents - invoice.amount_paid_cents);
     return (
         <article className="paper" aria-label={`Invoice ${invoice.invoice_number}`}>
@@ -14,7 +16,7 @@ export function InvoicePaper({ invoice, payUrl, qrSvg }: { invoice: Invoice; pay
                     <div><div className="paper__name">{site.name}</div><div className="paper__motto">{site.motto}</div></div>
                 </div>
                 <address className="paper__contact" style={{ fontStyle: 'normal' }}>
-                    {site.address.locality}, {site.address.region}<br />{site.phone.display}<br />{site.email}<br />
+                    {site.address.locality}, {site.address.region}<br />{phone ? <>{phone.display}<br /></> : null}{site.email}<br />
                     <span className="small">{site.licenseNumber.label} {site.licenseNumber.value}</span>
                 </address>
             </header>
@@ -65,7 +67,7 @@ export function InvoicePaper({ invoice, payUrl, qrSvg }: { invoice: Invoice; pay
                     <div className="paper__label">{invoiceDefaults.paymentCopy.heading}</div>
                     <p>{invoiceDefaults.paymentCopy.instructions}</p>
                     {payUrl && balance > 0 ? <p className="small"><a href={payUrl}>{payUrl.replace(/^https?:\/\//, '')}</a></p> : null}
-                    <p className="small">Questions: {site.email} · {site.phone.display}</p>
+                    <p className="small">Questions: {site.email}{phone ? ` · ${phone.display}` : ''}</p>
                 </div>
                 {qrSvg && balance > 0 ? <div className="qr" aria-label="Scan to pay" role="img" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : null}
             </section>

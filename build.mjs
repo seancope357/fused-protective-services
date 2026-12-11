@@ -188,6 +188,9 @@ function contentSecurityPolicy(pages) {
 function vercelConfig(pages) {
     const config = {
         $schema: 'https://openapi.vercel.sh/vercel.json',
+        /* Publishes the owner's stored dispatch number at deploy time (Portal →
+           Settings). Patches the committed output only; see the file header. */
+        buildCommand: 'node api/_deploy/apply-dispatch-phone.mjs',
         cleanUrls: true,
         trailingSlash: false,
         headers: [
